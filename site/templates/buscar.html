@@ -5,9 +5,9 @@
   <label class="oculto" for="q">Cargo o entidad</label>
   <input id="q" name="q" type="search" placeholder="Cargo o entidad: chofer, enfermera, UGEL…" autocomplete="off" enterkeyhint="search">
   <label class="oculto" for="d">Departamento</label>
-  <select id="d" name="d">
+  <select id="d" name="d" data-desplegable>
     <option value="">Todo el Perú</option>
-    {% for d in departamentos %}<option value="{{ d.slug }}">{{ d.nombre }}</option>{% endfor %}
+    {% for d in departamentos %}<option value="{{ d.slug }}" data-n="{{ d.n }}">{{ d.nombre }}</option>{% endfor %}
   </select>
   <button type="submit">Buscar</button>
 </form>

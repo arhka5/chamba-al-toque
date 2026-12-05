@@ -43,3 +43,10 @@ en `out/palabras-sin-diccionario.txt` las palabras frecuentes sin revisar.
 ## Reportar un error
 
 Escribe a 3b3n3z3r333@gmail.com.
+
+## Publicar en GitHub Pages
+
+1. En el repositorio: **Settings → Pages → Source: GitHub Actions** (no "Deploy from a branch": el sitio se genera, no está en la raíz).
+2. La primera vez, desde tu PC (SERVIR bloquea a GitHub con 403):
+   `python herramientas/actualizar_desde_pc.py` descarga las ofertas, crea la rama `data` si no existe y lanza el workflow en modo "solo publicar" (necesita `git` y `gh` con sesión iniciada).
+3. El sitio queda en la dirección que da GitHub Pages (p. ej. `https://usuario.github.io/chamba-al-toque/`). Para un dominio propio, crea la variable del repositorio `SITE_URL` (Settings → Secrets and variables → Actions → Variables).

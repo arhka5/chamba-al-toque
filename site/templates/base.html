@@ -1,6 +1,30 @@
+{#- ==========================================================================
+    PLANTILLA BASE · cabecera y pie únicos para TODAS las páginas.
+    Para cambiar el menú, las guías del pie o los enlaces legales, edita estas
+    listas (ruta, texto). El logo está en _logo.html y los colores en
+    static/tema.css.
+    ========================================================================== -#}
+{% from "_logo.html" import logo %}
+{% set MENU = [
+  ('/', 'Inicio'),
+  ('/practicas/', 'Prácticas'),
+  ('/hasta-un-ano-de-experiencia/', 'Poca experiencia'),
+  ('/por-vencer/', 'Cierran pronto'),
+] %}
+{% set GUIAS = [
+  ('/como-postular-cas/', 'Cómo postular a un CAS'),
+  ('/como-leer-las-bases/', 'Cómo leer las bases'),
+  ('/hoja-de-vida-documentada/', 'Hoja de vida documentada'),
+  ('/errores-al-postular/', 'Errores al postular'),
+  ('/como-postular-a-practicas/', 'Cómo postular a prácticas'),
+  ('/cursos-gratis/', 'Cursos gratis con certificado'),
+  ('/sueldos-en-el-estado/', 'Sueldos en el Estado por carrera'),
+] %}
+{% set LEGALES = [('/acerca/', 'Acerca'), ('/aviso-legal/', 'Aviso legal'), ('/privacidad/', 'Privacidad')] %}
 <!doctype html>
 <html lang="es-PE">
 <head>
+<script>document.documentElement.classList.add("js")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ titulo }}</title>
@@ -10,6 +34,8 @@
 {# 9-nov-2026 fichas, 30-nov todo salvo portada, guías y sueldos: fuera del índice de Google (castigo a toca.pe); Bing/ChatGPT lo siguen viendo. Ver para_google() en build.py #}
 {% if solo_bing %}<meta name="googlebot" content="noindex,follow">{% endif %}
 <meta name="theme-color" content="#c8102e">
+<link rel="preload" href="{{ url('/fuentes/plus-jakarta-sans.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="{{ url('/site.webmanifest') }}">
 <link rel="icon" href="{{ url('/favicon.ico') }}" sizes="48x48">
 <link rel="icon" href="{{ url('/icon-192.png') }}" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="{{ url('/apple-touch-icon.png') }}">
@@ -24,6 +50,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ h1 }}">
+{% if descripcion %}<meta name="twitter:description" content="{{ descripcion }}">{% endif %}
+<meta name="twitter:image" content="{{ abs('/img/og.png') }}">
 <meta name="google-adsense-account" content="{{ adsense }}">
 <style>{{ css | safe }}</style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense }}" crossorigin="anonymous"></script>
@@ -35,34 +64,68 @@
 <script data-goatcounter="https://3b3n3z3r333.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
+<div class="cargador" aria-hidden="true"><div class="cargador-barra"></div></div>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
+{# Cabecera única: igual en todas las páginas (franja superior, marca, menú, buscador y botón destacado). Sin JS. #}
+<div class="cab-top">
+  <div class="envoltura cab-top-fila">
+    <p><span class="cab-top-larga">Convocatorias del Estado peruano · </span>Actualizado el {{ actualizado_txt }}</p>
+    <p class="cab-top-der">Gratis · Sin registro · Datos de SERVIR</p>
+  </div>
+</div>
 <header class="cab">
   <div class="envoltura cab-fila">
-    <a class="marca" href="{{ url('/') }}" aria-label="Chamba al Toque, inicio"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#c8102e"/><circle cx="16" cy="16" r="3.6" fill="#fff"/><circle cx="16" cy="16" r="8" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M16 2.8v3.2M29.2 16H26M16 29.2V26M2.8 16H6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><b>Chamba <span>al Toque</span></b></a>
+    <a class="marca" href="{{ url('/') }}" aria-label="Chamba al Toque, inicio">{{ logo() }}<b>Chamba <span>al Toque</span></b></a>
     <nav class="cab-nav" aria-label="Principal">
-      <a href="{{ url('/practicas/') }}">Prácticas</a>
-      <a href="{{ url('/hasta-un-ano-de-experiencia/') }}">Poca experiencia</a>
-      <a href="{{ url('/por-vencer/') }}">Cierran pronto</a>
-      <a class="cab-nav-destacado" href="{{ url('/cursos-gratis/') }}">Cursos gratis</a>
+      {% for ruta, nombre in MENU %}<a href="{{ url(ruta) }}"{% if (ruta == '/' and path == '/') or (ruta != '/' and path.startswith(ruta)) %} aria-current="page"{% endif %}>{{ nombre }}</a>
+      {% endfor %}
     </nav>
+    {# En móvil el menú se desliza: deja visible la sección actual #}
+    <script>(function(){var n=document.querySelector(".cab-nav"),a=n&&n.querySelector("[aria-current]");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-n.offsetLeft-16})()</script>
+    <form class="cab-buscar{{ ' cab-buscar-doble' if path in ('/', '/buscar/') }}" action="{{ url('/buscar/') }}" method="get" role="search">
+      <input name="q" type="search" placeholder="Buscar: chofer, enfermera, UGEL…" aria-label="Buscar convocatorias por cargo o entidad" autocomplete="off" enterkeyhint="search">
+      <button type="submit" aria-label="Buscar"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </form>
+    <a class="cab-cta{% if path.startswith('/cursos-gratis/') %} activo{% endif %}" href="{{ url('/cursos-gratis/') }}"{% if path.startswith('/cursos-gratis/') %} aria-current="page"{% endif %}>Cursos gratis</a>
+    {# Botones del menú lateral (solo con JS, en celular y tablet) #}
+    <div class="cab-acciones">
+      <button type="button" class="cab-icono cab-lupa" data-abrir-menu="buscar" aria-label="Buscar convocatorias"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <button type="button" class="cab-icono cab-hamburguesa" data-abrir-menu aria-controls="cajon" aria-expanded="false" aria-label="Abrir menú"><span></span><span></span><span></span></button>
+    </div>
   </div>
 </header>
-{% if path != '/buscar/' %}
-{# Buscador siempre a mano: queda pegado arriba al bajar. En la portada aparece al pasar el buscador grande. #}
-<div class="cab-buscar{{ ' cab-buscar-flota cab-buscar-oculto' if path == '/' }}" id="cab-buscar">
-  <form class="envoltura" action="{{ url('/buscar/') }}" method="get" role="search">
-    <input name="q" type="search" placeholder="Buscar trabajo: chofer, enfermera, UGEL…" aria-label="Buscar convocatorias por cargo o entidad" autocomplete="off" enterkeyhint="search">
-    <button type="submit">Buscar</button>
-  </form>
+{# Menú lateral: mismo contenido en todas las páginas (listas MENU y GUIAS de arriba) #}
+<div class="cajon" id="cajon" role="dialog" aria-modal="true" aria-label="Menú" hidden>
+  <div class="cajon-fondo" data-cerrar-menu></div>
+  <div class="cajon-panel">
+    <div class="cajon-cab">
+      <a class="marca" href="{{ url('/') }}" aria-label="Chamba al Toque, inicio">{{ logo() }}<b>Chamba <span>al Toque</span></b></a>
+      <button type="button" class="cab-icono" data-cerrar-menu aria-label="Cerrar menú"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="cajon-cuerpo">
+      <form class="cajon-buscar" action="{{ url('/buscar/') }}" method="get" role="search">
+        <input name="q" type="search" placeholder="Cargo o entidad: chofer, UGEL…" aria-label="Buscar convocatorias por cargo o entidad" autocomplete="off" enterkeyhint="search">
+        <button type="submit" aria-label="Buscar"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </form>
+      <nav class="cajon-nav" aria-label="Menú principal">
+        {% for ruta, nombre in MENU + [('/convocatorias/', 'Todas las convocatorias'), ('/cursos-gratis/', 'Cursos gratis')] %}<a href="{{ url(ruta) }}"{% if (ruta == '/' and path == '/') or (ruta != '/' and path.startswith(ruta)) %} aria-current="page"{% endif %}>{{ nombre }}</a>
+        {% endfor %}
+        <details class="cajon-grupo"><summary>Guías para postular</summary>
+          {% for ruta, nombre in GUIAS %}<a href="{{ url(ruta) }}"{% if path.startswith(ruta) %} aria-current="page"{% endif %}>{{ nombre }}</a>{% endfor %}
+        </details>
+        <details class="cajon-grupo"><summary>Por departamento</summary>
+          {% for d in departamentos %}<a href="{{ url(d.path) }}"{% if path.startswith(d.path) %} aria-current="page"{% endif %}>{{ d.nombre }}</a>{% endfor %}
+        </details>
+      </nav>
+      <div class="cajon-info">
+        <p class="cajon-etiqueta">Datos al día</p>
+        <p class="cajon-dato"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Actualizado el {{ actualizado_txt }}</p>
+        <p class="cajon-dato"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gratis, sin registro, datos de SERVIR</p>
+        <a class="cajon-cta" href="{{ url('/por-vencer/') }}">Ver las que cierran pronto</a>
+      </div>
+    </div>
+  </div>
 </div>
-{% if path == '/' %}
-<script>(function () {
-  var barra = document.getElementById("cab-buscar"), heroe = document.querySelector(".buscador");
-  if (!heroe || !("IntersectionObserver" in window)) { barra.classList.remove("cab-buscar-oculto"); return; }
-  new IntersectionObserver(function (e) { barra.classList.toggle("cab-buscar-oculto", e[0].isIntersecting); }).observe(heroe);
-})();</script>
-{% endif %}
-{% endif %}
 <main id="contenido" class="envoltura">
 {% if migas and migas|length > 1 %}
 <nav class="migas" aria-label="Migas de pan"><ol>
@@ -73,20 +136,56 @@
 {% endif %}
 {% block contenido %}{% endblock %}
 </main>
+{# Pie único: banda de llamada a la acción + columnas + barra legal. Igual en todas las páginas. #}
+<section class="pie-cta" aria-label="Convocatorias que cierran pronto">
+  <div class="envoltura pie-cta-fila">
+    <p class="pie-cta-tit">Que no se te pase la fecha: <span>postula a tiempo.</span></p>
+    <p class="pie-cta-btns"><a class="pie-btn" href="{{ url('/por-vencer/') }}">Ver las que cierran pronto</a> <a class="pie-btn pie-btn-borde" href="{{ url('/como-postular-cas/') }}">Cómo postular</a></p>
+  </div>
+</section>
 <footer class="pie">
-  <div class="envoltura">
-    <h2 class="pie-titulo">Trabajos por departamento</h2>
-    <ul class="pie-deps">
-      {% for d in departamentos %}<li><a href="{{ url(d.path) }}">{{ d.nombre }}</a></li>{% endfor %}
-    </ul>
-    <p class="pie-fuente">Datos de <a href="{{ fuente_url }}" rel="noopener">Talento Perú (SERVIR)</a>, actualizados el {{ actualizado_txt }}. Chamba al Toque no es SERVIR ni una entidad del Estado, no cobra y no pide datos personales.</p>
-    <p class="pie-links"><a href="{{ url('/como-postular-cas/') }}">Cómo postular a un CAS</a> · <a href="{{ url('/como-leer-las-bases/') }}">Cómo leer las bases</a> · <a href="{{ url('/hoja-de-vida-documentada/') }}">Hoja de vida documentada</a> · <a href="{{ url('/errores-al-postular/') }}">Errores al postular</a> · <a href="{{ url('/como-postular-a-practicas/') }}">Cómo postular a prácticas</a> · <a href="{{ url('/cursos-gratis/') }}">Cursos gratis con certificado</a> · <a href="{{ url('/sueldos-en-el-estado/') }}">Sueldos en el Estado por carrera</a></p>
-    <p class="pie-links"><a href="{{ url('/entidad/') }}">Todas las entidades</a> · <a href="{{ url('/departamento/') }}">Todos los departamentos</a></p>
-    <p class="pie-links">{% for h in hubs %}{{ ' · ' if not loop.first }}<a href="{{ url(h.path) }}">Convocatorias {{ h.corto }}</a>{% endfor %}</p>
-    <p class="pie-links"><a href="{{ url('/acerca/') }}">Acerca</a> · <a href="{{ url('/aviso-legal/') }}">Aviso legal</a> · <a href="{{ url('/privacidad/') }}">Privacidad</a></p>
-    <p><a class="pie-contacto" href="https://toca.pe/#contacto">Contacto</a></p>
+  <div class="envoltura pie-cols">
+    <div class="pie-col pie-marca">
+      <a class="marca" href="{{ url('/') }}" aria-label="Chamba al Toque, inicio">{{ logo() }}<b>Chamba <span>al Toque</span></b></a>
+      <p class="pie-fuente">Datos de <a href="{{ fuente_url }}" rel="noopener">Talento Perú (SERVIR)</a>, actualizados el {{ actualizado_txt }}. Chamba al Toque no es SERVIR ni una entidad del Estado, no cobra y no pide datos personales.</p>
+      <p><a class="pie-contacto" href="https://toca.pe/#contacto">Contacto</a></p>
+    </div>
+    <div class="pie-col">
+      <details class="pie-acordeon" open><summary class="pie-titulo">Guías</summary>
+      <ul class="pie-lista">
+        {% for ruta, nombre in GUIAS %}<li><a href="{{ url(ruta) }}">{{ nombre }}</a></li>{% endfor %}
+      </ul>
+      </details>
+    </div>
+    <div class="pie-col">
+      <details class="pie-acordeon" open><summary class="pie-titulo">Explorar</summary>
+      <ul class="pie-lista">
+        <li><a href="{{ url('/entidad/') }}">Todas las entidades</a></li>
+        <li><a href="{{ url('/departamento/') }}">Todos los departamentos</a></li>
+        {% for h in hubs %}<li><a href="{{ url(h.path) }}">Convocatorias {{ h.corto }}</a></li>{% endfor %}
+      </ul>
+      </details>
+    </div>
+    <div class="pie-col pie-col-deps">
+      <details class="pie-acordeon" open><summary class="pie-titulo">Trabajos por departamento</summary>
+      <ul class="pie-deps">
+        {% for d in departamentos %}<li><a href="{{ url(d.path) }}">{{ d.nombre }}</a></li>{% endfor %}
+      </ul>
+      </details>
+    </div>
+  </div>
+  {# En móvil las listas del pie empiezan plegadas (sin JS se ven todas abiertas) #}
+  <script>if(matchMedia("(max-width:599px)").matches)document.querySelectorAll(".pie-acordeon").forEach(function(d){d.open=false})</script>
+  <div class="pie-legal">
+    <div class="envoltura pie-legal-fila">
+      <p>© {{ hoy[:4] }} Chamba al Toque. Información pública de Talento Perú.</p>
+      <p class="pie-links">{% for ruta, nombre in LEGALES %}<a href="{{ url(ruta) }}">{{ nombre }}</a> {% endfor %}</p>
+    </div>
   </div>
 </footer>
+<a class="arriba" href="#contenido" aria-label="Volver arriba" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<script>(function(){var b=document.querySelector(".arriba");if(!b)return;b.hidden=false;var f=function(){b.classList.toggle("arriba-ver",scrollY>innerHeight*1.5)};addEventListener("scroll",f,{passive:true});f();b.addEventListener("click",function(e){e.preventDefault();scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})})})()</script>
 {% block scripts %}{% endblock %}
+{% include "_interfaz.html" %}
 </body>
 </html>

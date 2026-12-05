@@ -1,0 +1,51 @@
+/* ==========================================================================
+   TEMA DE CHAMBA AL TOQUE · el único archivo que necesitas para cambiar el look
+   --------------------------------------------------------------------------
+   · Color de marca: cambia la escala --marca-* (o solo --pri y --boton).
+     El rojo se usa como ACENTO: botones, enlaces, detalles. Las superficies
+     grandes son blancas o grises; el pie es pizarra oscura.
+     Recuerda cambiar también <meta name="theme-color"> en templates/base.html.
+   · Tipografía: cambia --f (y el @font-face de abajo si usas otra fuente).
+   · Esquinas, sombras y espacios: --r-*, --sombra-*, --e1 … --e8.
+   · Modo oscuro: el bloque @media(prefers-color-scheme:dark) de abajo.
+   Todos los componentes (estilos.css) leen estas variables; no hay colores
+   sueltos fuera de este archivo salvo blancos/negros con transparencia.
+   El build junta tema.css + estilos.css, los minifica y los pone en línea.
+   ========================================================================== */
+
+/* Fuente propia (latín, peso variable 400–800), servida desde el mismo sitio:
+   sin pedir nada a terceros, más rápida y sin bloquear el primer pintado. */
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url(/fuentes/plus-jakarta-sans.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{color-scheme:light dark;
+/* Marca: rojo (usado con moderación) */
+--marca-50:#fef2f2;--marca-100:#fee2e2;--marca-200:#fecaca;--marca-500:#e11d48;--marca-600:#c8102e;--marca-700:#a50d26;--marca-800:#850b1f;--marca-900:#6b0a1a;
+/* Neutros pizarra */
+--piz-50:#f8fafc;--piz-100:#f1f5f9;--piz-200:#e2e8f0;--piz-300:#cbd5e1;--piz-400:#94a3b8;--piz-500:#64748b;--piz-600:#475569;--piz-800:#1e293b;--piz-900:#0f172a;--piz-950:#0b1120;
+/* Roles */
+--papel:#fff;--caja:#fff;--suave:var(--piz-50);--hundido:var(--piz-100);--linea:var(--piz-200);--linea-fuerte:var(--piz-300);
+--tinta:var(--piz-900);--mute:var(--piz-600);
+--pri:var(--marca-700);--pri-hover:var(--marca-800);--pri-activo:var(--marca-900);--pri-suave:var(--marca-50);--pri-borde:var(--marca-200);
+--boton:var(--marca-600);--boton-hover:var(--marca-700);--boton-activo:var(--marca-800);--sobre-boton:#fff;
+--oscuro:var(--piz-900);--oscuro-2:var(--piz-950);--oscuro-texto:var(--piz-400);
+--dato:#047857;--dato-fondo:#ecfdf5;
+/* Detalles: degradado del título de portada, halos y puntos del fondo, texto sobre fondos oscuros */
+--degradado-1:var(--marca-600);--degradado-2:var(--marca-800);--halo-1:var(--marca-50);--halo-2:var(--piz-100);--puntos:#0f172a14;--vivo:#34d399;
+--sobre-oscuro:var(--piz-300);--enlace-oscuro:#fca5a5;--sobre-marca-suave:var(--marca-200);--oscuro-caja:var(--piz-800);--oscuro-borde-fuerte:#334155;
+/* Héroe de la portada (inspirado en la bandera): degradado rojo y franja rojo-blanco-rojo */
+--heroe-1:#d4142f;--heroe-2:#9e0b1f;--heroe-3:#6b0a1a;--heroe-texto:#ffe4e6;
+--bandera:linear-gradient(90deg,#d91023 0 33.33%,#fff 33.33% 66.66%,#d91023 66.66%);
+/* Paginación: página actual en gris suave con número oscuro */
+--pag-actual:var(--piz-200);--sobre-pag-actual:var(--piz-900);
+/* Logo */
+--logo-fondo:var(--marca-600);--logo-trazo:#fff;
+/* Estados */
+--ok:#047857;--ok-fondo:#ecfdf5;--ok-borde:#a7f3d0;--aviso:#92400e;--aviso-fondo:#fffbeb;--aviso-borde:#fbbf24;--aviso-punto:#f59e0b;--error:#b91c1c;--error-fondo:#fef2f2;--info:#1e3a8a;--info-fondo:#eff6ff;--info-borde:#bfdbfe;
+--foco:#2563eb;
+/* Tipografía, forma y espacio */
+--f:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+--r-s:8px;--r-m:12px;--r-l:16px;--r-pill:999px;
+--sombra-s:0 1px 2px #0f172a0d,0 1px 3px #0f172a0a;--sombra-m:0 12px 32px -12px #0f172a29,0 2px 6px #0f172a0a;--sombra-l:0 30px 60px -20px #1e3a8a40;
+--e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:32px;--e7:56px;--e8:88px}
+@media(prefers-color-scheme:dark){:root{--papel:var(--piz-950);--caja:#111a2e;--suave:#0e1627;--hundido:#16213a;--linea:#1f2a44;--linea-fuerte:#2c3a5a;--tinta:#e2e8f0;--mute:#94a3b8;--pri:#f87171;--pri-hover:#fca5a5;--pri-activo:#fecaca;--pri-suave:#2a1416;--pri-borde:#5c1a22;--boton:#d6203a;--boton-hover:#c8102e;--boton-activo:#a50d26;--dato:#34d399;--dato-fondo:#06281f;--ok:#34d399;--ok-fondo:#06281f;--aviso:#fcd34d;--aviso-fondo:#2a1f05;--aviso-borde:#a16207;--error:#fca5a5;--error-fondo:#2c1212;--info:#bfdbfe;--info-fondo:#13213f;--info-borde:#1e40af;--foco:#93c5fd;--pag-actual:#cbd5e1;--sobre-pag-actual:#0f172a;--ok-borde:#065f46;--degradado-1:#f87171;--degradado-2:#fda4af;--halo-1:#7f1d1d40;--halo-2:#16213a;--puntos:#ffffff12;--sombra-s:none;--sombra-m:0 12px 32px -12px #000c;--sombra-l:0 30px 60px -20px #000e}}
+

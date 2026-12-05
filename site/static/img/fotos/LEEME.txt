@@ -1,0 +1,31 @@
+ESPACIOS PARA TUS FOTOS
+=======================
+Guarda aquí cada foto con el NOMBRE DEL ESPACIO (.webp, .jpg, .png o .avif) y vuelve a generar el sitio.
+Si un espacio no tiene archivo, no se muestra nada (la página se ve como ahora).
+Para ver dónde va cada uno:  CHAMBA_VER_ESPACIOS=1 python site/build.py ...  (dibuja un recuadro con su nombre).
+
+Consejo: usa .webp o .jpg de menos de 200 KB. Las fotos se recortan solas para llenar el espacio (object-fit: cover),
+así que deja el motivo principal al centro.
+
+PORTADA
+  portada-heroe.jpg        Fondo del encabezado rojo. El rojo queda encima, semitransparente.   1920×900
+  portada-banner.jpg       Banner ancho debajo de "Últimas convocatorias".                       1200×300
+
+DEPARTAMENTOS (foto en su página y en su tarjeta de la portada)
+  departamento-lima.jpg, departamento-cusco.jpg, departamento-arequipa.jpg ...                   1200×400
+  (el nombre es la dirección de la página con guiones: /departamento/la-libertad/ -> departamento-la-libertad)
+
+CUALQUIER LISTADO (foto de cabecera, solo en la página 1)
+  practicas.jpg, hasta-un-ano-de-experiencia.jpg, por-vencer.jpg, nuevas.jpg, convocatorias.jpg,
+  convocatorias-essalud.jpg, convocatorias-pnp.jpg, carrera-enfermeria.jpg ...                    1200×400
+  Regla: la dirección sin barras, con guiones. /practicas/derecho/ -> practicas-derecho
+
+LOGOS DE ENTIDADES (cuadrado, fondo blanco o transparente)
+  logo-convocatorias-essalud.png, logo-convocatorias-sunat.png, logo-entidad-poder-judicial.png ... 400×400
+  Regla: "logo-" + nombre de la página de la entidad.
+
+GUÍAS (foto dentro de la guía, arriba del primer paso)
+  como-postular-cas.jpg, como-leer-las-bases.jpg, hoja-de-vida-documentada.jpg,
+  errores-al-postular.jpg, como-postular-a-practicas.jpg                                          1200×675
+
+Las ilustraciones de las guías (img/ilustraciones/) se cambian aparte, en IMAGENES de site/build.py.

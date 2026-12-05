@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
 import sys
@@ -28,11 +29,49 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import textos as T  # noqa: E402
 import cursos as C  # noqa: E402
+import guias as G  # noqa: E402
 
 LIMA = timezone(timedelta(hours=-5))
-BASE_URL = "https://chambearhoy.toca.pe"
-CONTACTO = "3b3n3z3r333@gmail.com"  # único medio de contacto público
-ADSENSE = "ca-pub-6522291453297769"  # anuncios automáticos de AdSense (cuenta del dominio toca.pe)
+# ---- Configuración del dueño del sitio (variables de entorno; en GitHub: Settings → Secrets and variables
+#      → Actions → Variables, y el workflow las pasa). Vacías = no se carga nada de terceros.
+BASE_URL = os.environ.get("CHAMBA_SITE_URL") or "https://chambearhoy.toca.pe"  # o --base-url
+CONTACTO = os.environ.get("CHAMBA_CONTACTO") or "3b3n3z3r333@gmail.com"  # correo público de contacto
+ADSENSE = os.environ.get("CHAMBA_ADSENSE", "")  # p. ej. "ca-pub-1234567890123456" (tu cuenta de AdSense)
+GOATCOUNTER = os.environ.get("CHAMBA_GOATCOUNTER", "")  # p. ej. "misitio" si tu panel es misitio.goatcounter.com
+# ---- Imágenes de cada sección. Son ilustraciones propias (SVG livianos que cambian solos al modo oscuro).
+#      Para usar una foto: guárdala en site/static/img/ y cambia la ruta aquí. Medida recomendada 960×600
+#      (proporción 8:5), en .webp o .jpg de menos de 120 KB. Borra una línea para quitar esa imagen.
+IMAGENES = {
+    "/como-postular-cas/": "/img/ilustraciones/como-postular-cas.svg",
+    "/como-leer-las-bases/": "/img/ilustraciones/como-leer-las-bases.svg",
+    "/hoja-de-vida-documentada/": "/img/ilustraciones/hoja-de-vida-documentada.svg",
+    "/errores-al-postular/": "/img/ilustraciones/errores-al-postular.svg",
+    "/como-postular-a-practicas/": "/img/ilustraciones/como-postular-a-practicas.svg",
+    "/cursos-gratis/": "/img/ilustraciones/cursos.svg",
+    "portada-acerca": "/img/ilustraciones/entidades.svg",  # bloque "¿Qué es Chamba al Toque?"
+    "sin-resultados": "/img/ilustraciones/sin-resultados.svg",  # 404 y búsqueda sin resultados
+}
+# ---- Espacios para tus fotos: basta guardar el archivo en site/static/img/fotos/ con el nombre del espacio
+#      (.webp, .jpg, .png o .avif) y volver a generar. Sin archivo, el espacio no se muestra.
+#      Para ver dónde va cada espacio: CHAMBA_VER_ESPACIOS=1 python site/build.py ...  (marca cada hueco).
+#      Lista completa y medidas en site/static/img/fotos/LEEME.txt
+FOTOS_DIR = HERE / "static" / "img" / "fotos"
+VER_ESPACIOS = os.environ.get("CHAMBA_VER_ESPACIOS", "") not in ("", "0")
+
+
+def foto(clave: str) -> str | None:
+    """Ruta pública de la foto del espacio `clave` (p. ej. "portada-heroe", "departamento-lima") o None."""
+    for ext in ("webp", "avif", "jpg", "jpeg", "png"):
+        if (FOTOS_DIR / f"{clave}.{ext}").is_file():
+            return f"/img/fotos/{clave}.{ext}"
+    return f"#espacio:{clave}" if VER_ESPACIOS else None
+
+
+def clave_de(path: str) -> str:
+    """"/departamento/lima/" -> "departamento-lima" (el nombre de archivo de su foto)."""
+    return path.strip("/").replace("/", "-") or "portada"
+
+
 FUENTE_URL = "https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml"
 PRACTICAS_URL = "https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/modalidades_formativas.xhtml"
 
@@ -947,12 +986,14 @@ class Sitio:
 # ---------------------------------------------------------------- render
 
 HOJAS_CSS = ("tema.css", "estilos.css")
+SCRIPTS = ("interfaz.js",)  # se publican con huella en el nombre (caché larga)
 
 
 def minificar_css(css: str) -> str:
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r"\s+", " ", css)
-    css = re.sub(r"\s*([{}:;,>])\s*", r"\1", css)
+    css = re.sub(r"\s*([{};,>])\s*", r"\1", css)
+    css = re.sub(r":\s+", ":", css)  # sin tocar el espacio ANTES de ":" (".cab :focus-visible" es otro selector)
     return css.replace(";}", "}").strip()
 
 
@@ -968,6 +1009,13 @@ def construir(sitio: Sitio, out: Path) -> None:
     # tema.css (colores, fuente, esquinas, espacios) + estilos.css (componentes), en línea y minificados
     css = minificar_css("\n".join((HERE / "static" / n).read_text(encoding="utf-8-sig") for n in HOJAS_CSS))
     css = css.replace("url(/fuentes/", f"url({sitio.base_path}/fuentes/")  # por si el sitio vive en una subcarpeta
+    # La hoja y el script se sirven como archivos aparte con huella (estilos.ab12cd34.css): el navegador
+    # los guarda una vez y cada página nueva pesa menos de la mitad. La huella cambia si cambia el contenido.
+    def con_huella(nombre: str, texto: str) -> str:
+        base, ext = nombre.rsplit(".", 1)
+        return f"/{base}.{hashlib.sha256(texto.encode('utf-8')).hexdigest()[:10]}.{ext}"
+    js = (HERE / "static" / "interfaz.js").read_text(encoding="utf-8")
+    css_ruta, js_ruta = con_huella("estilos.css", css), con_huella("interfaz.js", js)
     deps_count = sorted(((DEPARTAMENTOS.get(k.upper(), None) or v[0]["dep_txt"], k, len(v))
                          for k, v in sitio.por_dep.items()), key=lambda x: x[0])
     departamentos = [{"nombre": n, "slug": s, "n": c, "path": f"/departamento/{s}/"} for n, s, c in deps_count]
@@ -976,8 +1024,8 @@ def construir(sitio: Sitio, out: Path) -> None:
         url=sitio.url, abs=sitio.abs, anio=sitio.anio, ld_json=ld_json, miles=miles, plural=plural,
         fecha_larga=fecha_larga, fecha_corta=fecha_corta, soles=soles, departamentos=departamentos, temas=sitio.temas,
         carreras=sitio.carreras,
-        css=css, contacto=CONTACTO, fuente_url=FUENTE_URL, practicas_url=PRACTICAS_URL, hoy=sitio.hoy.isoformat(),
-        total_practicas=len(sitio.practicas), adsense=ADSENSE, hubs=sitio.hubs,
+        css_ruta=css_ruta, js_ruta=js_ruta, contacto=CONTACTO, fuente_url=FUENTE_URL, practicas_url=PRACTICAS_URL, hoy=sitio.hoy.isoformat(), imagen=IMAGENES.get, foto=foto, clave_de=clave_de,
+        total_practicas=len(sitio.practicas), adsense=ADSENSE, goatcounter=GOATCOUNTER, hubs=sitio.hubs,
         actualizado_txt=f"{fecha_larga(actualizado.date().isoformat())}, {actualizado:%H:%M}",
         actualizado_corto=fecha_corta(actualizado.date().isoformat()),
         total_vigentes=len(sitio.vigentes),
@@ -993,10 +1041,14 @@ def construir(sitio: Sitio, out: Path) -> None:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    (out / css_ruta.lstrip("/")).write_text(css, encoding="utf-8")
+    (out / js_ruta.lstrip("/")).write_text(js, encoding="utf-8")
 
-    def escribir(path: str, plantilla: str, indexable: bool, lastmod: str | None = None, **ctx):
+    def escribir(path: str, plantilla: str, indexable: bool, lastmod: str | None = None, despues=None, **ctx):
         html = env.get_template(plantilla).render(path=path, canonical=sitio.abs(path), indexable=indexable,
                                                   solo_bing=indexable and not para_google(path, plantilla), **ctx)
+        if despues:
+            html = despues(html)
         rel = path.strip("/")
         destino = (out / rel / "index.html") if path.endswith("/") else (out / rel)
         if out.resolve() not in destino.resolve().parents:
@@ -1500,13 +1552,22 @@ def construir(sitio: Sitio, out: Path) -> None:
              descripcion="Busca convocatorias del Estado por cargo o entidad.", ld=[], migas=[("Inicio", "/"), ("Buscar", None)])
 
     # Páginas informativas
+    es_guia = lambda p: p["slug"].startswith(("como-", "errores-", "hoja-"))  # noqa: E731
+    guias_info = [dict(p, path=f"/{p['slug']}/", img=IMAGENES.get(f"/{p['slug']}/")) for p in INFO if es_guia(p)]
     for p in INFO:
+        relacionadas = [g for g in guias_info if g["slug"] != p["slug"]][:3]
         escribir(f"/{p['slug']}/", f"info/{p['slug']}.html", p["indexable"], p["lastmod"],
+                 despues=lambda h, p=p, rel=relacionadas: G.enriquecer(
+                     h, es_guia=es_guia(p), fecha_txt=fecha_larga(p["lastmod"]), relacionadas=rel, url=sitio.url,
+                     imagen=IMAGENES.get(f"/{p['slug']}/"), foto=foto(p["slug"])),
                  titulo=p["title"].format(anio=sitio.anio), h1=p["h1"], descripcion=p["desc"],
                  migas=[("Inicio", "/"), (p["h1"], None)], ld=[])
 
     # Cursos gratuitos con certificado, por tema, con cuántas ofertas vigentes lo piden
     escribir("/cursos-gratis/", "cursos.html", True, sitio.catalogo_actualizado,
+             despues=lambda h: G.enriquecer(h, es_guia=False, fecha_txt=fecha_larga(sitio.catalogo_actualizado),
+                                            relacionadas=[], url=sitio.url, imagen=IMAGENES.get("/cursos-gratis/"),
+                                            ceja="Cursos gratis", nombre_indice="Temas"),
              titulo=f"Cursos gratis con certificado para postular al Estado ({sitio.anio})",
              h1="Cursos gratis con certificado para postular al Estado",
              descripcion="Cursos virtuales gratuitos y con certificado (Ministerio de Trabajo y SERVIR) para cumplir "
@@ -1523,7 +1584,7 @@ def construir(sitio: Sitio, out: Path) -> None:
     # Estáticos
     static = HERE / "static"
     for f in static.rglob("*"):
-        if f.is_file() and f.name not in HOJAS_CSS:
+        if f.is_file() and f.name not in HOJAS_CSS + SCRIPTS and not f.name.startswith("LEEME"):
             dest = out / f.relative_to(static)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)

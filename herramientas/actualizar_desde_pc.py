@@ -43,25 +43,15 @@ def workflow_en_curso() -> bool:
     return r.stdout.strip() not in ("", "0")
 
 
-def hay_rama_data() -> bool:
-    """La primera vez (repositorio recién creado) la rama data todavía no existe."""
-    try:
-        git("fetch", "-q", "origin", "data")
-        return True
-    except subprocess.CalledProcessError:
-        return False
-
-
 def subir_a_data(archivo: Path, mensaje: str) -> str:
     """Reemplaza ofertas.json en la rama data conservando state.json."""
-    padre = None
-    if hay_rama_data():
-        padre = git("rev-parse", "origin/data")
+    git("fetch", "-q", "origin", "data")
+    padre = git("rev-parse", "origin/data")
     blob = git("hash-object", "-w", str(archivo))
-    filas = [f for f in git("ls-tree", padre).splitlines() if not f.endswith("\tofertas.json")] if padre else []
+    filas = [f for f in git("ls-tree", padre).splitlines() if not f.endswith("\tofertas.json")]
     filas.append(f"100644 blob {blob}\tofertas.json")
     arbol = git("mktree", entrada=("\n".join(filas) + "\n").encode("utf-8"))
-    commit = git("commit-tree", arbol, *(["-p", padre] if padre else []), "-m", mensaje)
+    commit = git("commit-tree", arbol, "-p", padre, "-m", mensaje)
     git("push", "-q", "origin", f"{commit}:refs/heads/data")
     return commit
 
@@ -74,11 +64,8 @@ def main() -> int:
         salida = open(TRABAJO / "actualizar.log", "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = salida
 
-    if hay_rama_data():
-        anterior.write_text(git("show", "origin/data:ofertas.json"), encoding="utf-8")
-    else:
-        log("Primera vez: la rama data no existe todavía, se creará.")
-        anterior.write_text("{}", encoding="utf-8")
+    git("fetch", "-q", "origin", "data")
+    anterior.write_text(git("show", "origin/data:ofertas.json"), encoding="utf-8")
     n_antes = len(json.loads(anterior.read_text(encoding="utf-8")).get("offers", []))
     log(f"Datos anteriores: {n_antes} ofertas. Descargando de Talento Perú…")
 

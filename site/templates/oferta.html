@@ -45,11 +45,6 @@
   <p class="o-cta"><a class="boton" href="{{ fuente_url }}" rel="noopener" target="_blank">Ver en Talento Perú</a>
   <span class="o-cta-nota">Busca el N.° {{ o.id }} en el portal de SERVIR para ver las bases.</span></p>
   {% endif %}
-  {# Barra fija en celular: el botón de postular siempre a mano mientras se leen los requisitos #}
-  <div class="o-barra">
-    <p><b>{{ o.sueldo_txt or 'Sueldo no indicado' }}</b>{% if o.fin %}<span>{{ o.cierre_txt }}</span>{% endif %}</p>
-    <a class="o-barra-btn" href="{{ o.url_bases or fuente_url }}" rel="noopener" target="_blank">Postular</a>
-  </div>
   {% endif %}
 
   <section class="o-seccion">
@@ -86,11 +81,11 @@
 
 <section class="bloque">
   <h2>Más trabajos</h2>
-  <ul class="mas-chips">
-    <li><a href="{{ url('/departamento/' ~ o.dep_slug ~ '/') }}">Más trabajos en {{ o.dep_txt }} {{ anio }}</a></li>
-    {% if entidad_indexable.get(o.entidad_slug) %}<li><a href="{{ url('/entidad/' ~ o.entidad_slug ~ '/') }}">Otras convocatorias de {{ o.entidad_txt }}</a></li>{% endif %}
-    {% for t in temas_oferta %}<li><a href="{{ url(t.path) }}">{{ t.nombre }}</a></li>{% endfor %}
-  </ul>
+  <p class="mas-links">
+    <a href="{{ url('/departamento/' ~ o.dep_slug ~ '/') }}">Más trabajos en {{ o.dep_txt }} {{ anio }}</a>
+    {% if entidad_indexable.get(o.entidad_slug) %} · <a href="{{ url('/entidad/' ~ o.entidad_slug ~ '/') }}">Otras convocatorias de {{ o.entidad_txt }}</a>{% endif %}
+    {% for t in temas_oferta %} · <a href="{{ url(t.path) }}">{{ t.nombre }}</a>{% endfor %}
+  </p>
   {% if misma_entidad %}
   <h3>Otras {{ misma_entidad|length }} plazas en {{ o.entidad_txt }}</h3>
   <div class="rejilla">{% for x in misma_entidad %}{{ tarjeta(x, False, 4) }}{% endfor %}</div>

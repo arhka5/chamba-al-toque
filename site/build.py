@@ -47,8 +47,7 @@ UMBRAL_PERFIL = 5  # "cómo convoca" una entidad (vigentes + cerradas recientes)
 DIAS_CERRADA = 30
 DIAS_ENTIDAD_VACIA = 90  # la página de una entidad sin ofertas sigue (noindex) para no dar 404 desde Google
 MIN_PROPORCION = 0.5  # salvaguarda: no publicar si llega menos de la mitad
-PORTADA_ULTIMAS = 12  # = TODAS_POR_PAGINA: la portada es la página 1 de /convocatorias/
-TODAS_POR_PAGINA = 12
+PORTADA_ULTIMAS = 24
 SUELDO_MINIMO_CREIBLE = 300  # por debajo es un error de carga (hay ofertas con "S/ 1")
 SUELDO_MAXIMO_CREIBLE = 50000  # por encima también ("S/ 836,419" en una convocatoria de especialista)
 VACANTES_MAXIMO_CREIBLE = 300  # el Poder Judicial cargó el sueldo como vacantes: "6,620 plazas"
@@ -946,9 +945,6 @@ class Sitio:
 
 # ---------------------------------------------------------------- render
 
-HOJAS_CSS = ("tema.css", "estilos.css")
-
-
 def minificar_css(css: str) -> str:
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r"\s+", " ", css)
@@ -965,9 +961,7 @@ def construir(sitio: Sitio, out: Path) -> None:
                       trim_blocks=True, lstrip_blocks=True,
                       # 30-nov-2026: SERVIR trae "—" en algunas bases y verificar() lo prohíbe (Chamba no publicaba)
                       finalize=lambda v: v.replace("—", "-") if isinstance(v, str) else v)
-    # tema.css (colores, fuente, esquinas, espacios) + estilos.css (componentes), en línea y minificados
-    css = minificar_css("\n".join((HERE / "static" / n).read_text(encoding="utf-8-sig") for n in HOJAS_CSS))
-    css = css.replace("url(/fuentes/", f"url({sitio.base_path}/fuentes/")  # por si el sitio vive en una subcarpeta
+    css = minificar_css((HERE / "static" / "estilos.css").read_text(encoding="utf-8-sig"))
     deps_count = sorted(((DEPARTAMENTOS.get(k.upper(), None) or v[0]["dep_txt"], k, len(v))
                          for k, v in sitio.por_dep.items()), key=lambda x: x[0])
     departamentos = [{"nombre": n, "slug": s, "n": c, "path": f"/departamento/{s}/"} for n, s, c in deps_count]
@@ -1013,17 +1007,17 @@ def construir(sitio: Sitio, out: Path) -> None:
         return st["lastmod"]
 
     def listado(path: str, ofertas: list[dict], indexable: bool, titulo: str, h1: str, descripcion: str,
-                migas: list, intro: str = "", extra: dict | None = None, por_pagina: int = POR_PAGINA):
-        paginas = max(1, math.ceil(len(ofertas) / por_pagina))
+                migas: list, intro: str = "", extra: dict | None = None):
+        paginas = max(1, math.ceil(len(ofertas) / POR_PAGINA))
         lm = lastmod_listado(path, ofertas)
         for n in range(1, paginas + 1):
             p = path if n == 1 else f"{path}pagina/{n}/"
-            trozo = ofertas[(n - 1) * por_pagina:n * por_pagina]
+            trozo = ofertas[(n - 1) * POR_PAGINA:n * POR_PAGINA]
             desc_n = descripcion if n == 1 else armar([descripcion.split(". ")[0] + ".", f"Página {n}."])
             escribir(p, "listado.html", indexable, lm if n == 1 else None,
                      titulo=titulo + (f" (página {n})" if n > 1 else ""), h1=h1, descripcion=desc_n,
                      ofertas=trozo, pagina=n, paginas=paginas, base_listado=path, migas=migas,
-                     intro=intro if n == 1 else "", extra=extra or {}, total=len(ofertas), por_pagina=por_pagina,
+                     intro=intro if n == 1 else "", extra=extra or {}, total=len(ofertas),
                      ld=[sitio.breadcrumbs(migas)])
 
     def con_marca(titulo: str, limite: int = 65) -> str:
@@ -1051,16 +1045,9 @@ def construir(sitio: Sitio, out: Path) -> None:
     # Portada
     portada_ld = [
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Chamba al Toque",
-         "alternateName": "Chamba al Toque: convocatorias CAS y trabajos en el Estado",
-         "url": sitio.abs("/"), "inLanguage": "es-PE",
-         # Búsqueda interna: ayuda a Bing y a los asistentes a entender cómo buscar en el sitio
-         "potentialAction": {"@type": "SearchAction",
-                             "target": {"@type": "EntryPoint", "urlTemplate": sitio.abs("/buscar/") + "?q={search_term_string}"},
-                             "query-input": "required name=search_term_string"}},
+         "url": sitio.abs("/"), "inLanguage": "es-PE"},
         {"@context": "https://schema.org", "@type": "Organization", "name": "Chamba al Toque",
-         "url": sitio.abs("/"), "logo": sitio.abs("/img/logo-512.png"),
-         "description": "Convocatorias de trabajo del Estado peruano con sueldo, requisitos y fecha límite, "
-                        "a partir de los datos públicos de Talento Perú (SERVIR)."},
+         "url": sitio.abs("/"), "logo": sitio.abs("/img/logo-512.png")},
     ]
     top_entidades = sorted(((len(v), s) for s, v in sitio.por_entidad.items() if sitio.entidad_indexable[s]),
                            reverse=True)[:12]
@@ -1070,7 +1057,6 @@ def construir(sitio: Sitio, out: Path) -> None:
     con_cursos = sum(1 for o in sitio.vigentes if o["cursos"])
     escribir("/", "portada.html", True, sitio.vigentes[0]["lastmod"] if sitio.vigentes else None,
              cursos_destacados=[t for t in temas_cursos if pedidos[t["slug"]]][:6], pedidos=pedidos,
-             paginas_todas=max(1, math.ceil(len(sitio.vigentes) / TODAS_POR_PAGINA)),
              con_cursos=con_cursos,
              titulo=f"Convocatorias CAS y trabajos en el Estado {sitio.anio} | Chamba al Toque",
              descripcion=armar([f"{plural(len(sitio.vigentes), 'convocatoria vigente', 'convocatorias vigentes')} "
@@ -1422,15 +1408,6 @@ def construir(sitio: Sitio, out: Path) -> None:
                  migas=migas, otras=[x for x in pr if x["dep_txt"] == p["dep_txt"]][:4],
                  ld=[sitio.breadcrumbs(migas)])
 
-    # Todas las vigentes, de la más reciente a la más antigua (la portada muestra la página 1)
-    listado("/convocatorias/", sitio.vigentes, True, con_marca(f"Todas las convocatorias del Estado {sitio.anio}"),
-            "Todas las convocatorias vigentes",
-            f"{plural(len(sitio.vigentes), 'convocatoria vigente', 'convocatorias vigentes')} en entidades públicas del Perú, "
-            "de la más reciente a la más antigua, con sueldo y fecha límite.",
-            [("Inicio", "/"), ("Convocatorias", None)], extra={"tipo": "todas"}, por_pagina=TODAS_POR_PAGINA,
-            intro="Aquí están todas las convocatorias vigentes de Talento Perú (SERVIR), las más recientes primero. "
-                  "Usa el buscador para filtrar por cargo, entidad o departamento.")
-
     # Nuevas y por vencer (cambian a diario: noindex)
     nuevas = [o for o in sitio.vigentes if sitio.state["ofertas"][o["id"]]["first_seen"] == sitio.hoy.isoformat()]
     listado("/nuevas/", nuevas, False, "Convocatorias nuevas de hoy",
@@ -1523,7 +1500,7 @@ def construir(sitio: Sitio, out: Path) -> None:
     # Estáticos
     static = HERE / "static"
     for f in static.rglob("*"):
-        if f.is_file() and f.name not in HOJAS_CSS:
+        if f.is_file() and f.name != "estilos.css":
             dest = out / f.relative_to(static)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dest)

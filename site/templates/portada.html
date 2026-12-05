@@ -1,109 +1,72 @@
 {% extends "base.html" %}
 {% from "_tarjeta.html" import tarjeta %}
-{% from "_paginador.html" import paginador %}
 {% block contenido %}
 <section class="heroe">
-  <div class="heroe-grid">
-    <div class="heroe-in">
-      <p class="ceja">Trabajo en el Estado · Datos de SERVIR</p>
-      <h1>Convocatorias de trabajo en el <span>Estado peruano</span></h1>
-      <p class="heroe-sub">Sueldo, requisitos y fecha límite de cada convocatoria, explicados en palabras simples. Gratis y sin registro.</p>
-      <form class="buscador" action="{{ url('/buscar/') }}" method="get" role="search">
-        <label class="oculto" for="q">Cargo o entidad</label>
-        <input id="q" name="q" type="search" placeholder="Cargo o entidad: chofer, UGEL…" autocomplete="off" enterkeyhint="search">
-        <label class="oculto" for="d">Departamento</label>
-        <select id="d" name="d">
-          <option value="">Todo el Perú</option>
-          {% for d in departamentos %}<option value="{{ d.slug }}">{{ d.nombre }}</option>{% endfor %}
-        </select>
-        <button type="submit">Buscar</button>
-      </form>
-      <div class="populares">
-        <p>Lo más buscado:</p>
-        <ul class="atajos" aria-label="Atajos">
-          <li><a href="{{ url('/hasta-un-ano-de-experiencia/') }}">Hasta 1 año de experiencia</a></li>
-          <li><a href="{{ url('/secundaria-completa/') }}">Solo secundaria</a></li>
-          <li><a href="{{ url('/convocatorias-cas/') }}">CAS</a></li>
-          {% if total_practicas %}<li><a href="{{ url('/practicas/') }}">Prácticas</a></li>{% endif %}
-        </ul>
-      </div>
-    </div>
-    <aside class="panel" aria-label="Resumen de hoy">
-      <p class="panel-tit">Hoy en el Estado</p>
-      <ul class="cifras">
-        <li><b>{{ miles(total_vigentes) }}</b> convocatorias vigentes</li>
-        <li><b>{{ miles(total_entidades) }}</b> entidades públicas</li>
-        {% if cierran_hoy %}<li class="cifra-alerta"><a href="{{ url('/cierran-hoy/') }}"><b>{{ miles(cierran_hoy) }}</b> {{ 'cierra' if cierran_hoy == 1 else 'cierran' }} hoy →</a></li>{% endif %}
-        {% if por_vencer %}<li><a href="{{ url('/por-vencer/') }}"><b>{{ miles(por_vencer) }}</b> cierran pronto →</a></li>{% elif total_practicas %}<li><a href="{{ url('/practicas/') }}"><b>{{ miles(total_practicas) }}</b> prácticas →</a></li>{% endif %}
-      </ul>
-      <p class="panel-pie">Actualizado el {{ actualizado_txt }}</p>
-    </aside>
-  </div>
+  <h1>Convocatorias de trabajo en el Estado peruano</h1>
+  <form class="buscador" action="{{ url('/buscar/') }}" method="get" role="search">
+    <label class="oculto" for="q">Cargo o entidad</label>
+    <input id="q" name="q" type="search" placeholder="¿Qué chamba buscas? Chofer, enfermera, UGEL…" autocomplete="off" enterkeyhint="search">
+    <label class="oculto" for="d">Departamento</label>
+    <select id="d" name="d">
+      <option value="">Todo el Perú</option>
+      {% for d in departamentos %}<option value="{{ d.slug }}">{{ d.nombre }}</option>{% endfor %}
+    </select>
+    <button type="submit">Buscar</button>
+  </form>
+  <p class="contador">{{ miles(total_vigentes) }} convocatorias vigentes de {{ miles(total_entidades) }} entidades{% if cierran_hoy %} · <a class="contador-hoy" href="{{ url('/cierran-hoy/') }}">{{ plural(cierran_hoy, 'cierra', 'cierran') }} hoy</a>{% endif %}. Actualizado el {{ actualizado_txt }}.</p>
+  <ul class="atajos" aria-label="Atajos">
+    {% if cierran_hoy %}<li><a href="{{ url('/cierran-hoy/') }}">Cierran hoy ({{ miles(cierran_hoy) }})</a></li>{% endif %}
+    {% if total_practicas %}<li><a href="{{ url('/practicas/') }}">Prácticas ({{ miles(total_practicas) }})</a></li>{% endif %}
+    <li><a href="{{ url('/hasta-un-ano-de-experiencia/') }}">Hasta 1 año de experiencia</a></li>
+    <li><a href="{{ url('/secundaria-completa/') }}">Solo secundaria</a></li>
+    <li><a href="{{ url('/convocatorias-cas/') }}">CAS</a></li>
+    {% if por_vencer %}<li><a href="{{ url('/por-vencer/') }}">Cierran pronto ({{ miles(por_vencer) }})</a></li>{% endif %}
+  </ul>
+  <p class="heroe-texto">Aquí encuentras las convocatorias de trabajo de municipalidades, gobiernos regionales, ministerios, hospitales y otras entidades públicas del Perú. Los datos vienen de Talento Perú, el portal oficial de SERVIR, y se actualizan todos los días. Cada convocatoria enlaza a la web de la entidad, donde se postula; Chamba al Toque no cobra ni pide datos personales.</p>
 </section>
 
-<ul class="ventajas" aria-label="Por qué usar Chamba al Toque">
-  <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/></svg><div><b>Datos oficiales</b><span>Tomados de Talento Perú, el portal de SERVIR.</span></div></li>
-  <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .6.2 1.1.6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg><div><b>Gratis y sin registro</b><span>No cobramos ni pedimos datos personales.</span></div></li>
-  <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg><div><b>Fecha límite clara</b><span>Te avisamos cuántos días faltan para postular.</span></div></li>
-</ul>
-
 <section class="bloque">
-  <div class="sec-cab">
-    <div><p class="ceja">Recién publicadas</p><h2>Últimas convocatorias</h2></div>
-    <a class="sec-mas" href="{{ url('/nuevas/') }}">Nuevas de hoy</a>
-  </div>
+  <h2>Últimas convocatorias</h2>
   <div class="rejilla">
     {% for o in ultimas %}{{ tarjeta(o) }}{% endfor %}
   </div>
-  {{ paginador(1, paginas_todas, '/convocatorias/', total_vigentes, 12) }}
-  <p class="mas mas-centro"><a href="{{ url('/convocatorias/') }}">Ver todas las convocatorias ({{ miles(total_vigentes) }})</a></p>
+  <p class="mas"><a href="{{ url('/nuevas/') }}">Ver las convocatorias nuevas de hoy</a></p>
 </section>
 
 <section class="bloque">
-  <div class="sec-cab">
-    <div><p class="ceja">Encuentra la tuya</p><h2>Explora convocatorias</h2></div>
-  </div>
-  <div class="explora">
-    <article class="ex-card">
-      <h3>Por carrera</h3>
-      <ul class="chips">{% for c in carreras if c.indexable %}{% if loop.index <= 12 %}<li><a href="{{ url(c.path) }}">{{ c.nombre }} <small>{{ miles(c.ofertas|length) }}</small></a></li>{% endif %}{% endfor %}</ul>
-      <p class="mas"><a href="{{ url('/carrera/') }}">Ver todas las carreras</a></p>
-    </article>
-    <article class="ex-card">
-      <h3>Entidades más buscadas</h3>
-      <ul class="chips">{% for h in hubs %}<li><a href="{{ url(h.path) }}">{{ h.corto }}{% if h.ofertas %} <small>{{ miles(h.ofertas|length) }}</small>{% endif %}</a></li>{% endfor %}</ul>
-      <p class="mas"><a href="{{ url('/entidad/') }}">Ver todas las entidades</a></p>
-    </article>
-    <article class="ex-card ex-card-destacada">
-      <h3>Cursos gratis con certificado</h3>
-      {% if cursos_destacados %}
-      <p>{{ miles(con_cursos) }} convocatorias vigentes piden cursos que puedes llevar gratis, en línea y con certificado del Ministerio de Trabajo o de SERVIR.</p>
-      <ul class="chips">{% for t in cursos_destacados %}<li><a href="{{ url('/cursos-gratis/') }}#{{ t.slug }}">{{ t.nombre }} <small>{{ miles(pedidos[t.slug]) }}</small></a></li>{% endfor %}</ul>
-      {% else %}
-      <p>Cursos en línea y con certificado del Ministerio de Trabajo o de SERVIR, que muchas convocatorias piden.</p>
-      {% endif %}
-      <p class="mas"><a href="{{ url('/cursos-gratis/') }}">Ver todos los cursos gratis</a></p>
-    </article>
-  </div>
+  <h2>Convocatorias por carrera</h2>
+  <ul class="atajos">{% for c in carreras if c.indexable %}{% if loop.index <= 16 %}<li><a href="{{ url(c.path) }}">{{ c.nombre }} ({{ miles(c.ofertas|length) }})</a></li>{% endif %}{% endfor %}</ul>
+  <p class="mas"><a href="{{ url('/carrera/') }}">Ver todas las carreras</a></p>
 </section>
 
 <section class="bloque">
-  <div class="sec-cab">
-    <div><p class="ceja">Paso a paso</p><h2>Guías para postular</h2></div>
-  </div>
-  <ol class="guias">
-    <li><a href="{{ url('/como-postular-cas/') }}"><b>Cómo postular a un CAS</b><span>El proceso completo, de la convocatoria a la entrevista.</span></a></li>
-    <li><a href="{{ url('/como-leer-las-bases/') }}"><b>Cómo leer las bases</b><span>Qué mirar primero para no perder tiempo.</span></a></li>
-    <li><a href="{{ url('/hoja-de-vida-documentada/') }}"><b>Tu hoja de vida documentada</b><span>Cómo armarla para que la acepten.</span></a></li>
-    <li><a href="{{ url('/errores-al-postular/') }}"><b>10 errores al postular</b><span>Los motivos más comunes de descalificación.</span></a></li>
-  </ol>
+  <h2>Entidades más buscadas</h2>
+  <ul class="atajos">{% for h in hubs %}<li><a href="{{ url(h.path) }}">{{ h.corto }}{% if h.ofertas %} ({{ miles(h.ofertas|length) }}){% endif %}</a></li>{% endfor %}</ul>
+  <p class="mas"><a href="{{ url('/como-postular-cas/') }}">Cómo postular a una convocatoria CAS, paso a paso</a></p>
+</section>
+
+{% if cursos_destacados %}
+<section class="bloque">
+  <h2>Cursos gratis con certificado</h2>
+  <p>{{ miles(con_cursos) }} convocatorias vigentes piden cursos que puedes llevar gratis, en línea y con certificado del Ministerio de Trabajo o de SERVIR.</p>
+  <ul class="atajos">{% for t in cursos_destacados %}<li><a href="{{ url('/cursos-gratis/') }}#{{ t.slug }}">{{ t.nombre }} ({{ miles(pedidos[t.slug]) }})</a></li>{% endfor %}</ul>
+  <p class="mas"><a href="{{ url('/cursos-gratis/') }}">Ver todos los cursos gratis</a></p>
+</section>
+{% endif %}
+
+<section class="bloque">
+  <h2>Guías para postular</h2>
+  <ul class="atajos">
+    <li><a href="{{ url('/cursos-gratis/') }}">Cursos gratis con certificado</a></li>
+    <li><a href="{{ url('/como-postular-cas/') }}">Cómo postular a un CAS</a></li>
+    <li><a href="{{ url('/como-leer-las-bases/') }}">Cómo leer las bases</a></li>
+    <li><a href="{{ url('/hoja-de-vida-documentada/') }}">Tu hoja de vida documentada</a></li>
+    <li><a href="{{ url('/errores-al-postular/') }}">10 errores al postular</a></li>
+  </ul>
 </section>
 
 <section class="bloque">
-  <div class="sec-cab">
-    <div><p class="ceja">Todo el Perú</p><h2>Convocatorias por departamento</h2></div>
-    <a class="sec-mas" href="{{ url('/departamento/') }}">Ver todos</a>
-  </div>
+  <h2>Convocatorias por departamento</h2>
   <ul class="deps">
     {% for d in departamentos %}<li><a href="{{ url(d.path) }}">{{ d.nombre }} <span>{{ miles(d.n) }}</span></a></li>{% endfor %}
   </ul>
@@ -111,18 +74,10 @@
 
 {% if top_entidades %}
 <section class="bloque">
-  <div class="sec-cab">
-    <div><p class="ceja">Más plazas</p><h2>Entidades con más plazas</h2></div>
-    <a class="sec-mas" href="{{ url('/entidad/') }}">Ver todas</a>
-  </div>
+  <h2>Entidades con más plazas</h2>
   <ul class="entidades">
     {% for e in top_entidades %}<li><a href="{{ url('/entidad/' ~ e.slug ~ '/') }}">{{ e.nombre }}</a> <span>{{ plural(e.n, 'plaza', 'plazas') }}</span></li>{% endfor %}
   </ul>
 </section>
 {% endif %}
-
-<section class="bloque bloque-acerca">
-  <h2>¿Qué es Chamba al Toque?</h2>
-  <p class="heroe-texto">Aquí encuentras las convocatorias de trabajo de municipalidades, gobiernos regionales, ministerios, hospitales y otras entidades públicas del Perú. Los datos vienen de Talento Perú, el portal oficial de SERVIR, y se actualizan todos los días. Cada convocatoria enlaza a la web de la entidad, donde se postula; Chamba al Toque no cobra ni pide datos personales.</p>
-</section>
 {% endblock %}

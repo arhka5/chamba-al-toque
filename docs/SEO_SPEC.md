@@ -459,8 +459,8 @@ Presupuestos (peso transferido con gzip/brotli):
 
 Reglas:
 - **Sin JavaScript obligatorio.** Toda oferta, listado y enlace funciona con JS desactivado. (Esto además es una ventaja frente a El Paisano, cuya lista carga con JS y muestra "Cargando convocatorias...", lo que obliga al buscador a renderizar para ver el contenido.)
-- CSS **en línea** (máximo 36 KB minificado, unos 8 KB con gzip) en `<style>`; cero solicitudes de CSS bloqueantes. Una sola hoja compartida.
-- Una sola fuente propia (Plus Jakarta Sans, latín, 27 KB, `site/static/fuentes/`), precargada y con `font-display: swap`; sin pedidos a Google Fonts.
+- CSS **en línea** (máximo 25 KB minificado, unos 6 KB con gzip) en `<style>`; cero solicitudes de CSS bloqueantes. Una sola hoja compartida.
+- Sin fuentes web: pila del sistema (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`).
 - Sin imágenes en el cuerpo, salvo el logo SVG en línea. Si luego se agregan imágenes: `width`/`height` explícitos y `loading="lazy"` salvo la primera.
 - Analítica (cuando se agregue): script ligero con `defer`, de menos de 5 KB (GoatCounter, Plausible o Cloudflare Web Analytics). Evitar Google Tag Manager y sus cadenas de scripts.
 - Anuncios (futuro): reservar espacio fijo con `min-height` para no romper CLS; no agregar al lanzamiento.

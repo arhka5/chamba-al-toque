@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% from "_tarjeta.html" import tarjeta %}
 {% from "_paginador.html" import paginador %}
+{% from "_foto.html" import espacio %}
 {% block contenido %}
-<section class="heroe">
+<section class="heroe{{ ' heroe-con-foto' if foto('portada-heroe') }}">
+  {{ espacio('portada-heroe', '1920×900', 'Fondo del encabezado rojo', 'heroe-foto', 1920, 900, 'eager') }}
   <div class="heroe-grid">
     <div class="heroe-in">
       <p class="ceja">Trabajo en el Estado · Datos de SERVIR</p>
@@ -58,6 +60,7 @@
   {{ paginador(1, paginas_todas, '/convocatorias/', total_vigentes, 12) }}
   <p class="mas mas-centro"><a href="{{ url('/convocatorias/') }}">Ver todas las convocatorias ({{ miles(total_vigentes) }})</a></p>
 </section>
+{% if foto('portada-banner') %}<div class="bloque banner-foto">{{ espacio('portada-banner', '1200×300', 'Banner ancho de la portada', '', 1200, 300) }}</div>{% endif %}
 
 <section class="bloque">
   <div class="sec-cab">
@@ -92,10 +95,13 @@
     <div><p class="ceja">Paso a paso</p><h2>Guías para postular</h2></div>
   </div>
   <ol class="guias">
-    <li><a href="{{ url('/como-postular-cas/') }}"><b>Cómo postular a un CAS</b><span>El proceso completo, de la convocatoria a la entrevista.</span></a></li>
-    <li><a href="{{ url('/como-leer-las-bases/') }}"><b>Cómo leer las bases</b><span>Qué mirar primero para no perder tiempo.</span></a></li>
-    <li><a href="{{ url('/hoja-de-vida-documentada/') }}"><b>Tu hoja de vida documentada</b><span>Cómo armarla para que la acepten.</span></a></li>
-    <li><a href="{{ url('/errores-al-postular/') }}"><b>10 errores al postular</b><span>Los motivos más comunes de descalificación.</span></a></li>
+    {%- for ruta, titulo, texto in [
+      ('/como-postular-cas/', 'Cómo postular a un CAS', 'El proceso completo, de la convocatoria a la entrevista.'),
+      ('/como-leer-las-bases/', 'Cómo leer las bases', 'Qué mirar primero para no perder tiempo.'),
+      ('/hoja-de-vida-documentada/', 'Tu hoja de vida documentada', 'Cómo armarla para que la acepten.'),
+      ('/errores-al-postular/', '10 errores al postular', 'Los motivos más comunes de descalificación.')] %}
+    <li><a href="{{ url(ruta) }}">{% if imagen(ruta) %}<span class="guia-img"><img src="{{ url(imagen(ruta)) }}" alt="" width="480" height="300" loading="lazy" decoding="async"></span>{% endif %}<b>{{ titulo }}</b><span>{{ texto }}</span></a></li>
+    {%- endfor %}
   </ol>
 </section>
 
@@ -105,7 +111,7 @@
     <a class="sec-mas" href="{{ url('/departamento/') }}">Ver todos</a>
   </div>
   <ul class="deps">
-    {% for d in departamentos %}<li><a href="{{ url(d.path) }}">{{ d.nombre }} <span>{{ miles(d.n) }}</span></a></li>{% endfor %}
+    {% for d in departamentos %}{% set fd = foto('departamento-' ~ d.slug) %}<li><a href="{{ url(d.path) }}"{% if fd %} class="dep-con-foto"{% endif %}>{% if fd %}{{ espacio('departamento-' ~ d.slug, '1200×500', 'Foto', 'dep-foto', 1200, 500) }}<b>{{ d.nombre }}</b>{% else %}{{ d.nombre }}{% endif %} <span>{{ miles(d.n) }}</span></a></li>{% endfor %}
   </ul>
 </section>
 
@@ -121,8 +127,11 @@
 </section>
 {% endif %}
 
-<section class="bloque bloque-acerca">
+<section class="bloque bloque-acerca{% if imagen('portada-acerca') %} acerca-con-img{% endif %}">
+  <div>
   <h2>¿Qué es Chamba al Toque?</h2>
   <p class="heroe-texto">Aquí encuentras las convocatorias de trabajo de municipalidades, gobiernos regionales, ministerios, hospitales y otras entidades públicas del Perú. Los datos vienen de Talento Perú, el portal oficial de SERVIR, y se actualizan todos los días. Cada convocatoria enlaza a la web de la entidad, donde se postula; Chamba al Toque no cobra ni pide datos personales.</p>
+  </div>
+  {% if imagen('portada-acerca') %}<img class="acerca-img" src="{{ url(imagen('portada-acerca')) }}" alt="" width="480" height="300" loading="lazy" decoding="async">{% endif %}
 </section>
 {% endblock %}

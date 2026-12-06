@@ -1,0 +1,10 @@
+{#- Espacio para una foto propia (ver FOTOS_DIR en build.py y site/static/img/fotos/LEEME.txt).
+    Si no hay archivo no se muestra nada; con CHAMBA_VER_ESPACIOS=1 se dibuja un recuadro con su nombre. -#}
+{% macro espacio(clave, medida, nota, clase='', ancho=1200, alto=500, carga='lazy') -%}
+{%- set f = foto(clave) -%}
+{%- if f and f.startswith('#espacio:') -%}
+<div class="espacio-foto {{ clase }}"><b>{{ clave }}</b><span>{{ nota }} · {{ medida }}</span></div>
+{%- elif f -%}
+<img class="{{ clase }}" src="{{ url(f) }}" alt="" width="{{ ancho }}" height="{{ alto }}" {% if carga == 'eager' %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
+{%- endif -%}
+{%- endmacro %}

@@ -1049,6 +1049,10 @@ def construir(sitio: Sitio, out: Path) -> None:
                                                   solo_bing=indexable and not para_google(path, plantilla), **ctx)
         if despues:
             html = despues(html)
+        if css_ruta not in html or js_ruta not in html:
+            # Pasa si se sube build.py nuevo con plantillas viejas: la web saldría sin diseño. Mejor no publicar.
+            raise SystemExit(f"ERROR: {path} no enlaza {css_ruta} / {js_ruta}. Las plantillas de site/templates/ "
+                             "(base.html, _interfaz.html…) no son de la misma versión que build.py: súbelas todas juntas.")
         rel = path.strip("/")
         destino = (out / rel / "index.html") if path.endswith("/") else (out / rel)
         if out.resolve() not in destino.resolve().parents:

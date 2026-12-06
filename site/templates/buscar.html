@@ -18,6 +18,7 @@
 </div>
 <p class="b-estado" id="estado" role="status" aria-live="polite"></p>
 <div class="rejilla" id="resultados"></div>
+{% if imagen('sin-resultados') %}<div class="b-vacio" id="vacio" hidden><img src="{{ url(imagen('sin-resultados')) }}" alt="" width="480" height="300" loading="lazy"><p><b>No encontramos convocatorias con esa búsqueda.</b> Prueba con otra palabra, quita un filtro o elige «Todo el Perú».</p></div>{% endif %}
 <noscript>
   <p>La búsqueda necesita JavaScript. También puedes ver las convocatorias por departamento:</p>
   <ul class="deps">{% for d in departamentos %}<li><a href="{{ url(d.path) }}">{{ d.nombre }} <span>{{ miles(d.n) }}</span></a></li>{% endfor %}</ul>
@@ -84,6 +85,7 @@
       frag.appendChild(a);
     });
     $("resultados").replaceChildren(frag);
+    if ($("vacio")) $("vacio").hidden = r.length > 0;
     if (r.length > 60) $("estado").textContent += " · se muestran las 60 más recientes, afina la búsqueda";
   }
   $("estado").textContent = "Cargando convocatorias…";

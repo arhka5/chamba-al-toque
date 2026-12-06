@@ -1,0 +1,31 @@
+ARREGLO: la web salía sin diseño
+================================
+Causa: en GitHub quedó site/build.py nuevo, pero 5 plantillas viejas (base.html, _interfaz.html,
+buscar.html, listado.html, portada.html) y faltaba _foto.html. La base.html vieja esperaba el CSS
+"en línea" y el build nuevo ya no lo manda así: la página salía con <style></style> vacío.
+
+Qué subir (reemplazando lo que hay):
+  site/build.py
+  site/templates/base.html
+  site/templates/_interfaz.html
+  site/templates/buscar.html
+  site/templates/listado.html
+  site/templates/portada.html
+  site/templates/_foto.html   (nuevo)
+
+En GitHub: entra a la carpeta site/templates, "Add file" -> "Upload files", arrastra los 6 .html y "Commit".
+Luego entra a site/ y sube build.py igual. El workflow se ejecuta solo al hacer el commit.
+
+build.py ahora se detiene con un mensaje claro si las plantillas no son de la misma versión,
+así no vuelve a publicarse una web sin diseño.
+
+OPCIONAL (anuncios y contador de visitas): la base nueva solo carga AdSense y GoatCounter si existen
+las variables. Si esas cuentas son tuyas, en GitHub: Settings -> Secrets and variables -> Actions ->
+Variables, crea CHAMBA_ADSENSE (ej. ca-pub-...) y CHAMBA_GOATCOUNTER (ej. 3b3n3z3r333), y en
+.github/workflows/actualizar.yml cambia el paso "Generar el sitio" por:
+
+      - name: Generar el sitio
+        run: python site/build.py --data out/ofertas.json --state out/state.json --out public
+        env:
+          CHAMBA_ADSENSE: ${{ vars.CHAMBA_ADSENSE }}
+          CHAMBA_GOATCOUNTER: ${{ vars.CHAMBA_GOATCOUNTER }}

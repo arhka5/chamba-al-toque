@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% from "_paginador.html" import paginador %}
 {% from "_tarjeta.html" import tarjeta %}
+{% from "_foto.html" import espacio %}
 {% block contenido %}
-<header class="l-cab">
+{% set clave = clave_de(path) %}
+{% if pagina == 1 and foto(clave) %}<figure class="l-foto">{{ espacio(clave, '1200×400', 'Foto de cabecera de esta página', '', 1200, 400, 'eager') }}</figure>{% endif %}
+<header class="l-cab{{ ' l-cab-logo' if extra.tipo in ('entidad', 'hub', 'entidad_vacia') and foto('logo-' ~ clave) }}">
+  {% if extra.tipo in ('entidad', 'hub', 'entidad_vacia') %}{{ espacio('logo-' ~ clave, '400×400', 'Logo', 'l-logo', 400, 400, 'eager') }}{% endif %}
   <h1>{{ h1 }}{% if pagina > 1 %} <span class="l-pag">(página {{ pagina }})</span>{% endif %}</h1>
   {% set r = extra.resumen %}
   {% if extra.tipo == 'entidad_vacia' %}

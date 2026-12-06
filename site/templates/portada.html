@@ -2,6 +2,7 @@
 {% from "_tarjeta.html" import tarjeta %}
 {% from "_paginador.html" import paginador %}
 {% from "_foto.html" import espacio %}
+{% from "_toca.html" import promo %}
 {% block contenido %}
 <section class="heroe{{ ' heroe-con-foto' if foto('portada-heroe') }}">
   {{ espacio('portada-heroe', '1920×900', 'Fondo del encabezado rojo', 'heroe-foto', 1920, 900, 'eager') }}
@@ -104,6 +105,9 @@
     {%- endfor %}
   </ol>
 </section>
+
+{{ promo('portada', 'grande') }}
+
 
 <section class="bloque">
   <div class="sec-cab">

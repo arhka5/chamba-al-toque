@@ -1,31 +1,47 @@
-ARREGLO: la web salía sin diseño
-================================
-Causa: en GitHub quedó site/build.py nuevo, pero 5 plantillas viejas (base.html, _interfaz.html,
-buscar.html, listado.html, portada.html) y faltaba _foto.html. La base.html vieja esperaba el CSS
-"en línea" y el build nuevo ya no lo manda así: la página salía con <style></style> vacío.
+SUBIR A GITHUB (v24: navbar de ancho completo, scroll progresivo, pantalla de entrada, sin saltos al recargar + todo lo de v22 y v23)
+=============================================================
+Si ya subiste la v23, basta con 4 archivos: site/templates/base.html, site/static/estilos.css,
+site/static/interfaz.js y DESIGN.md. Si no, sube todo:
 
-Qué subir (reemplazando lo que hay):
+Sube estos archivos reemplazando los que hay, cada uno en su carpeta:
+
   site/build.py
+  site/textos.py                     (v23: detecta textos de relleno)
+  site/test_textos.py                (v23: pruebas)
+  DESIGN.md
+  site/guias.py
+  site/static/estilos.css
+  site/static/interfaz.js
   site/templates/base.html
   site/templates/_interfaz.html
   site/templates/buscar.html
   site/templates/listado.html
   site/templates/portada.html
-  site/templates/_foto.html   (nuevo)
+  site/templates/_foto.html          (nuevo)
+  site/templates/_toca.html          (nuevo)
+  site/templates/oferta.html
+  site/templates/practica.html
+  site/templates/info/acerca.html
+  site/templates/info/como-postular-cas.html
+  site/templates/info/privacidad.html
 
-En GitHub: entra a la carpeta site/templates, "Add file" -> "Upload files", arrastra los 6 .html y "Commit".
-Luego entra a site/ y sube build.py igual. El workflow se ejecuta solo al hacer el commit.
+Y BORRA (ya no se usa): site/static/img/tutorial-cas.jpg
 
-build.py ahora se detiene con un mensaje claro si las plantillas no son de la misma versión,
-así no vuelve a publicarse una web sin diseño.
+En GitHub: entra a cada carpeta -> "Add file" -> "Upload files" -> arrastra los archivos -> "Commit changes".
+Conviene subir todo en un mismo rato; el sitio se publica solo con cada commit.
+build.py se detiene con un mensaje claro si las plantillas no son de la misma versión,
+así nunca se publica una web sin diseño.
 
-OPCIONAL (anuncios y contador de visitas): la base nueva solo carga AdSense y GoatCounter si existen
-las variables. Si esas cuentas son tuyas, en GitHub: Settings -> Secrets and variables -> Actions ->
-Variables, crea CHAMBA_ADSENSE (ej. ca-pub-...) y CHAMBA_GOATCOUNTER (ej. 3b3n3z3r333), y en
-.github/workflows/actualizar.yml cambia el paso "Generar el sitio" por:
+No cambies tu .github/workflows/actualizar.yml.
+
+OPCIONAL, anuncios y contador de visitas: la base nueva solo carga AdSense y GoatCounter si existen
+las variables. En GitHub: Settings -> Secrets and variables -> Actions -> Variables, crea
+CHAMBA_ADSENSE (ej. ca-pub-...), CHAMBA_GOATCOUNTER (ej. 3b3n3z3r333) y, si quieres, CHAMBA_CONTACTO
+(ej. hola@toca.pe). Luego en actualizar.yml deja el paso "Generar el sitio" así:
 
       - name: Generar el sitio
         run: python site/build.py --data out/ofertas.json --state out/state.json --out public
         env:
           CHAMBA_ADSENSE: ${{ vars.CHAMBA_ADSENSE }}
           CHAMBA_GOATCOUNTER: ${{ vars.CHAMBA_GOATCOUNTER }}
+          CHAMBA_CONTACTO: ${{ vars.CHAMBA_CONTACTO }}

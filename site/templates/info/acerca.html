@@ -11,6 +11,8 @@
 <h2>Lo que no somos</h2>
 <p>No somos SERVIR ni una entidad del Estado. No intervenimos en los procesos de selección, no cobramos y no pedimos datos personales. La postulación se hace siempre en la web de cada entidad, siguiendo sus bases.</p>
 <h2>Quién lo hace</h2>
-<p>Lo hace y mantiene una persona, no una empresa ni una entidad del Estado. Para reportar errores o escribirnos: <a href="mailto:{{ contacto }}">{{ contacto }}</a>.</p>
+<p>Chamba al Toque es una herramienta gratuita creada y mantenida por <a href="{{ enlace_creador(creador.url, 'acerca') }}" rel="noopener">{{ creador.nombre }}</a>, {{ creador.que }}. No es una entidad del Estado. Para reportar errores o escribirnos: <a href="mailto:{{ contacto }}">{{ contacto }}</a>.</p>
+<p>También hicimos otras herramientas gratis con datos públicos: {% for nombre, enlace, que in otras_herramientas %}<a href="{{ enlace_creador(enlace, 'acerca') }}" rel="noopener">{{ nombre }}</a> ({{ que }}){{ ', ' if loop.revindex > 2 else (' y ' if not loop.last else '.') }}{% endfor %}</p>
+<p>Si tienes un negocio y quieres una página web, una tienda online o una herramienta como esta, en <a href="{{ enlace_creador(creador.url, 'acerca') }}" rel="noopener">{{ creador.nombre }}</a> te asesoramos gratis.</p>
 </article>
 {% endblock %}

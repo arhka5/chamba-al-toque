@@ -21,6 +21,14 @@ cobra y no pide datos personales.
 3. GitHub Actions lo corre dos veces al día, guarda los datos en la rama
    `data` y publica en GitHub Pages.
 
+## Ver el sitio en tu computadora (rápido)
+
+```sh
+python -m pip install Jinja2
+python herramientas/ver_local.py              # datos de ejemplo, abre http://127.0.0.1:8000
+python herramientas/ver_local.py --espacios   # marca dónde van tus fotos
+```
+
 ## Desarrollo
 
 ```sh

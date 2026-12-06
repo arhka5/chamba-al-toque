@@ -280,8 +280,25 @@ def slug_oferta(cargo: str, entidad: str, id_: str) -> str:
     return "-".join(x for x in (c, e, id_) if x)
 
 
+RELLENO = re.compile(r"(?:PRUEBA|TEST|ASDF\w*|QWERTY\w*|LOREM IPSUM.*|POR DEFINIR|POR DETERMINAR|PENDIENTE|XX+)")
+
+
+def relleno(t: str | None) -> bool:
+    """Texto puesto solo para llenar el campo en Talento Perú ('HHH', 'SSSS', 'xxx', '---', 'prueba').
+    Se trata como un campo vacío: no se muestra ni se usa para deducir nada (no es "no exige")."""
+    t = re.sub(r"\s+", " ", (t or "")).strip().upper()
+    if not t:
+        return False
+    letras = re.sub(r"[^A-ZÁÉÍÓÚÑÜ]", "", t)
+    return (not letras and not t.isdigit()  # "----", "...", "*"
+            or bool(re.fullmatch(r"(.{1,2})\1{2,}", letras))  # HHH, SSSS, ASASAS
+            or bool(RELLENO.fullmatch(t.strip(".-_ \"'"))))
+
+
 def _vacio(t: str | None) -> bool:
-    """Campo sin llenar ('-', '.', '1', 'según las bases'): no se sabe qué piden."""
+    """Campo sin llenar ('-', '.', '1', 'según las bases', 'HHH'): no se sabe qué piden."""
+    if relleno(t):
+        return True
     t = re.sub(r"\s+", " ", (t or "")).strip().upper().strip(".-_ \"'")
     return (not t or t.isdigit() or len(t) < 3
             or bool(re.match(r"^(SEG[UÚ]N|CONFORME|DE ACUERDO)\b.*\b(PERFIL|BASES?|T[EÉ]RMINOS)", t)))

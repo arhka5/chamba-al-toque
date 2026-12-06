@@ -128,16 +128,23 @@
     addEventListener("pageshow", function () { cajon.classList.remove("cajon-abierto"); cajon.hidden = true; document.documentElement.classList.remove("cajon-activo"); });
   }
 
-  /* ---------- Cabecera que se oculta al bajar y vuelve al subir (celular y tablet) ---------- */
-  var cab = document.querySelector(".cab"), ultimo = scrollY, chico = matchMedia("(max-width:1079px)");
-  if (cab) addEventListener("scroll", function () {
-    var y = scrollY;
-    if (!chico.matches || document.documentElement.classList.contains("cajon-activo")) { ultimo = y; return; }
+  /* ---------- Cabecera: sombra al bajar, barra de avance y (celular y tablet) se oculta al bajar ---------- */
+  var cab = document.querySelector(".cab"), ultimo = scrollY, chico = matchMedia("(max-width:1079px)"), pendiente = 0;
+  function cabecera() {
+    pendiente = 0;
+    var y = scrollY, alto = document.documentElement.scrollHeight - innerHeight;
+    cab.style.setProperty("--avance", alto > 0 ? Math.min(1, y / alto).toFixed(4) : 0);
+    cab.classList.toggle("cab-flotando", y > 10);
+    if (!chico.matches || document.documentElement.classList.contains("cajon-activo")) { cab.classList.remove("cab-oculta"); ultimo = y; return; }
     if (Math.abs(y - ultimo) < 8) return;
     cab.classList.toggle("cab-oculta", y > ultimo && y > 160);
-    cab.classList.toggle("cab-flotando", y > 10);
     ultimo = y;
-  }, { passive: true });
+  }
+  if (cab) {
+    addEventListener("scroll", function () { if (!pendiente) pendiente = requestAnimationFrame(cabecera); }, { passive: true });
+    addEventListener("resize", function () { if (!pendiente) pendiente = requestAnimationFrame(cabecera); });
+    cabecera();
+  }
 
   /* ---------- Cargador al navegar ---------- */
   var html = document.documentElement, t1, t2;
@@ -180,13 +187,15 @@
   });
 })();
 
-// Desplazamiento suave con la rueda del mouse (v18). Solo con mouse en computadora: en celular y en
-// panel táctil el desplazamiento nativo ya es suave. Respeta "reducir movimiento" y no toca listas
-// con su propio scroll (desplegable, menú lateral).
+// Desplazamiento suave y progresivo con la rueda del mouse (v18, más marcado en v24): la página
+// acelera y frena con inercia en vez de saltar. Solo en computadora (en celular el desplazamiento
+// nativo ya es suave). Respeta "reducir movimiento" y no toca listas con su propio scroll
+// (desplegable, menú lateral). Teclado, barra de desplazamiento y enlaces siguen siendo nativos.
 (function () {
   if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return;
   var html = document.documentElement, reducir = matchMedia("(prefers-reduced-motion:reduce)");
-  var meta = scrollY, actual = scrollY, anim = 0, SUAVIDAD = 0.12;
+  var meta = scrollY, actual = scrollY, anim = 0, antes = 0;
+  var SUAVIDAD = 0.085;   // fracción del camino por cuadro a 60 fps: más bajo = más largo y suave
   function tieneScrollPropio(el, dy) {
     for (; el && el.nodeType === 1 && el !== document.body && el !== html; el = el.parentElement) {
       if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) &&
@@ -194,23 +203,94 @@
     }
     return false;
   }
-  function paso() {
-    actual += (meta - actual) * SUAVIDAD;
+  function parar() { if (anim) cancelAnimationFrame(anim); anim = 0; actual = meta = scrollY; }
+  function paso(t) {
+    // igual de suave a 60, 120 o 144 Hz
+    var dt = antes ? Math.min(64, t - antes) : 16.7; antes = t;
+    actual += (meta - actual) * (1 - Math.pow(1 - SUAVIDAD, dt / 16.7));
     if (Math.abs(meta - actual) < 0.5) { actual = meta; anim = 0; }
     scrollTo({ top: actual, behavior: "instant" });
     if (anim) anim = requestAnimationFrame(paso);
   }
   addEventListener("wheel", function (e) {
     if (reducir.matches || e.ctrlKey || e.shiftKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    if (html.classList.contains("cajon-activo") || (e.target.closest && e.target.closest(".dsp-panel,.cajon")) ||
-        tieneScrollPropio(e.target, e.deltaY)) return;
+    if (html.classList.contains("cajon-activo") || html.classList.contains("dsp-modal") ||
+        (e.target.closest && e.target.closest(".dsp-panel,.cajon")) || tieneScrollPropio(e.target, e.deltaY)) return;
     var dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
-    if (e.deltaMode === 0 && Math.abs(dy) < 40 && !anim) return; // saltos pequeños = panel táctil
     e.preventDefault();
-    if (!anim) actual = meta = scrollY;
+    if (!anim) { actual = meta = scrollY; antes = 0; }
     meta = Math.max(0, Math.min(html.scrollHeight - innerHeight, meta + dy));
     if (!anim) anim = requestAnimationFrame(paso);
   }, { passive: false });
-  // Teclado, barra de desplazamiento o enlaces: la próxima vuelta de rueda parte de donde quedó
+  // Si la persona usa el teclado, la barra o un enlace, manda ella: se corta la inercia
+  addEventListener("keydown", function (e) { if (/^(Arrow|Page|Home|End| $)/.test(e.key)) parar(); });
+  addEventListener("pointerdown", parar);
+  addEventListener("hashchange", parar);
   addEventListener("scroll", function () { if (!anim) actual = meta = scrollY; }, { passive: true });
+})();
+
+// v24: pantalla de entrada (ver base.html) y desplazamiento suave de anclas solo después de cargar,
+// para que al recargar la página vuelva exactamente donde estaba, sin moverse sola.
+(function () {
+  var html = document.documentElement;
+  function quitarIntro() {
+    if (!html.classList.contains("intro")) return;
+    html.classList.add("intro-fuera");
+    setTimeout(function () { html.classList.remove("intro", "intro-fuera"); }, 700);
+  }
+  if (html.classList.contains("intro")) {
+    // se ve al menos ~0,9 s (lo que tarda la barra) y nunca más de 3 s
+    var salir = function () { setTimeout(quitarIntro, Math.max(0, 950 - performance.now())); };
+    if (document.readyState === "complete") salir(); else addEventListener("load", salir);
+    setTimeout(quitarIntro, 3000);
+  }
+  addEventListener("pageshow", function (e) { if (e.persisted) html.classList.remove("intro", "intro-fuera"); });
+  function suave() { setTimeout(function () { html.classList.add("suave"); }, 150); }
+  if (document.readyState === "complete") suave(); else addEventListener("load", suave);
+})();
+
+// v22: efectos de la interfaz. Todo es decorativo: si algo falla, la página funciona igual.
+(function () {
+  var reducir = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  // Luz que sigue al mouse en tarjetas
+  if (matchMedia("(hover:hover)").matches) {
+    document.addEventListener("pointermove", function (e) {
+      var t = e.target.closest && e.target.closest(".tarjeta,.guias a,.ex-card,.g-rel a,.deps a,.cifras li");
+      if (!t) return;
+      var r = t.getBoundingClientRect();
+      t.style.setProperty("--mx", e.clientX - r.left + "px");
+      t.style.setProperty("--my", e.clientY - r.top + "px");
+    }, { passive: true });
+  }
+  if (reducir || !("IntersectionObserver" in window)) return;
+  // Aparecer al bajar, con un pequeño escalonado entre tarjetas vecinas
+  var sel = ".bloque>.sec-cab,.rejilla>.tarjeta,.ex-card,.guias>li,.deps>li,.entidades>li,.ventajas>li,.toca-promo,.pz-cta,.l-cierran,.o-seccion,.bloque-acerca";
+  var obs = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("visto");
+      obs.unobserve(e.target);
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(sel).forEach(function (el) {
+    var r = el.getBoundingClientRect();
+    if (r.top < innerHeight * 0.9) return; // lo que ya se ve al cargar no se anima
+    var i = Array.prototype.indexOf.call(el.parentNode.children, el) % 6;
+    el.style.setProperty("--retraso", i * 0.06 + "s");
+    el.classList.add("revelar");
+    obs.observe(el);
+  });
+  // Cifras de "Hoy en el Estado" que cuentan hasta su valor
+  document.querySelectorAll(".cifras b").forEach(function (b) {
+    var txt = b.textContent.trim(), fin = parseInt(txt.replace(/,/g, ""), 10);
+    if (!(fin > 0) || !/^[\d,]+$/.test(txt)) return;
+    var t0 = null, dur = 900;
+    function paso(t) {
+      t0 = t0 || t;
+      var k = Math.min(1, (t - t0) / dur), v = Math.round(fin * (1 - Math.pow(1 - k, 3)));
+      b.textContent = v.toLocaleString("en-US");
+      if (k < 1) requestAnimationFrame(paso); else b.textContent = txt;
+    }
+    requestAnimationFrame(paso);
+  });
 })();

@@ -2,6 +2,7 @@
 {% from "_paginador.html" import paginador %}
 {% from "_tarjeta.html" import tarjeta %}
 {% from "_foto.html" import espacio %}
+{% from "_toca.html" import promo %}
 {% block contenido %}
 {% set clave = clave_de(path) %}
 {% if pagina == 1 and foto(clave) %}<figure class="l-foto">{{ espacio(clave, '1200×400', 'Foto de cabecera de esta página', '', 1200, 400, 'eager') }}</figure>{% endif %}
@@ -125,4 +126,5 @@
 {% endif %}
 
 {{ paginador(pagina, paginas, base_listado, total, por_pagina) }}
+{{ promo('listado') }}
 {% endblock %}

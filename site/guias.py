@@ -57,7 +57,8 @@ def figura_foto(foto: str | None, url) -> str:
 
 
 def enriquecer(pagina: str, *, es_guia: bool, fecha_txt: str, relacionadas: list[dict], url, imagen: str | None = None,
-               ceja: str | None = None, nombre_indice: str | None = None, foto: str | None = None) -> str:
+               ceja: str | None = None, nombre_indice: str | None = None, foto: str | None = None,
+               lateral: str = "") -> str:
     m = re.search(r'<article class="texto">(.*?)</article>', pagina, re.S)
     if not m:
         return pagina
@@ -153,6 +154,6 @@ def enriquecer(pagina: str, *, es_guia: bool, fecha_txt: str, relacionadas: list
         + '<div class="g-cuerpo"><div class="g-contenido">'
         + figura_foto(foto, url) + previo.strip() + "".join(html_secc) + rel + "</div>"
         + (f'<aside class="g-indice" aria-label="{nombre_indice}"><p class="g-indice-tit">{nombre_indice}</p>'
-           f'<ol class="g-indice-lista">{lista_indice}</ol></aside>' if tiene_indice else "")
+           f'<ol class="g-indice-lista">{lista_indice}</ol>{lateral}</aside>' if tiene_indice else "")
         + "</div></article>")
     return pagina[:m.start()] + nuevo + pagina[m.end():]

@@ -102,3 +102,18 @@ def test_sigla():
     assert T.sigla("MUNICIPALIDAD DISTRITAL DE PUEBLO LIBRE") == ""  # sin sigla real, no se inventa
     assert T.sigla("UNIDAD DE GESTION EDUCATIVA LOCAL 03") == "UGEL"
     assert T.sigla("UNIDAD EJECUTORA 311 UGEL DE CALCA") == "UGEL"
+
+
+def test_relleno_no_se_muestra_ni_se_adivina():
+    # Texto puesto solo para llenar el campo en Talento Perú
+    for t in ("HHH", "SSSS", "xxx", "---", "Prueba", "asdf", "ASASAS", "...", "Lorem ipsum dolor"):
+        assert T.relleno(t), t
+        assert T._vacio(t), t
+    # Datos reales que no deben perderse
+    for t in ("Excel", "SQL", "JAVA", "Office", "Word, Excel", "Ingeniería Informática", "No aplica", "2 años",
+              "Licencia A-I", "Ofimática nivel básico", "AAA SA", "Nivel III", "", None):
+        assert not T.relleno(t), t
+    # Relleno en experiencia = no se sabe (no "Sin experiencia")
+    assert experiencia_resumen("HHH") == ("", False, None)
+    r = requisitos({"experiencia": "SSSS", "formacion": "HHH", "cargo": "ASISTENTE"})
+    assert not r["sin_experiencia"] and r["experiencia_vacia"] and r["formacion_vacia"]

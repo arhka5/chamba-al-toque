@@ -38,6 +38,29 @@ BASE_URL = os.environ.get("CHAMBA_SITE_URL") or "https://chambearhoy.toca.pe"  #
 CONTACTO = os.environ.get("CHAMBA_CONTACTO") or "3b3n3z3r333@gmail.com"  # correo público de contacto
 ADSENSE = os.environ.get("CHAMBA_ADSENSE", "")  # p. ej. "ca-pub-1234567890123456" (tu cuenta de AdSense)
 GOATCOUNTER = os.environ.get("CHAMBA_GOATCOUNTER", "")  # p. ej. "misitio" si tu panel es misitio.goatcounter.com
+# ---- Quién hace el sitio. Chamba al Toque es una herramienta gratuita de toca.pe: se menciona de forma discreta
+#      en el pie, el menú lateral, /acerca/ y los datos estructurados. Los enlaces llevan utm para medir visitas.
+CREADOR = {
+    "nombre": "toca.pe", "url": "https://toca.pe/", "que": "agencia de diseño web y marketing digital en Perú",
+    "contacto": "https://toca.pe/contacto/",  # botón "Cotiza gratis"
+    "servicios": [  # (nombre, enlace) en el bloque de la portada
+        ("Páginas web", "https://toca.pe/servicios/paginas-web/"),
+        ("Tiendas online con Yape y Plin", "https://toca.pe/servicios/tiendas-online/"),
+        ("Marketing digital", "https://toca.pe/servicios/marketing-digital/"),
+        ("CRM a medida", "https://toca.pe/servicios/crm/"),
+    ],
+}
+OTRAS_HERRAMIENTAS = [  # otras herramientas gratis de toca.pe (pie y /acerca/)
+    ("Licitaciones del Estado", "https://licitarhoy.toca.pe/", "procesos de contratación pública al día"),
+    ("Cortes de luz programados", "https://cortehoy.toca.pe/", "cortes de luz por distrito"),
+]
+
+
+def enlace_creador(url: str, lugar: str) -> str:
+    """Enlace a un sitio de toca.pe con utm, para ver en su analítica cuántos llegan desde Chamba al Toque."""
+    return f"{url}?utm_source=chambearhoy&utm_medium=referral&utm_campaign={lugar}"
+
+
 # ---- Imágenes de cada sección. Son ilustraciones propias (SVG livianos que cambian solos al modo oscuro).
 #      Para usar una foto: guárdala en site/static/img/ y cambia la ruta aquí. Medida recomendada 960×600
 #      (proporción 8:5), en .webp o .jpg de menos de 120 KB. Borra una línea para quitar esa imagen.
@@ -403,6 +426,20 @@ def hash_contenido(o: dict) -> str:
 
 # ---------------------------------------------------------------- modelo
 
+DATOS_CORTOS = ("convocatoria", "departamento", "provincia", "ubicacion", "modo", "condicion", "regimen")
+
+
+def sin_relleno(o: dict) -> dict:
+    """Copia del registro sin los datos cortos que la entidad llenó por llenar ("HHH", "-", "xxx"):
+    así no aparecen páginas como /departamento/hhh/ ni "Convocatoria HHH". Los textos largos
+    (conocimientos, actividades…) se filtran donde se muestran, para avisar qué falta."""
+    o = dict(o)
+    for k in DATOS_CORTOS:
+        if isinstance(o.get(k), str) and T.relleno(o[k]):
+            o[k] = None
+    return o
+
+
 class Sitio:
     def __init__(self, data: dict, state: dict, base_url: str, hoy: date, ahora: datetime):
         self.base_url = base_url.rstrip("/")
@@ -432,7 +469,7 @@ class Sitio:
             if not re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}", T.limpiar_cargo(o.get("cargo", ""))):
                 self.descartadas += 1
                 continue
-            o = dict(o)
+            o = sin_relleno(o)
             if o.get("sueldo") is not None and not SUELDO_MINIMO_CREIBLE <= o["sueldo"] <= SUELDO_MAXIMO_CREIBLE:
                 o["sueldo"] = None  # "S/ 1": dato mal cargado, se muestra como no indicado
             if (o.get("vacantes") or 0) > VACANTES_MAXIMO_CREIBLE:
@@ -463,7 +500,7 @@ class Sitio:
                 o["cerrada_el"] = min(st["closed_at"], st["snapshot"].get("fin") or st["closed_at"])
                 self.cerradas.append(o)
 
-        orden = lambda o: (o.get("inicio") or "", int(o["id"]))  # noqa: E731
+        orden = lambda o: (o.get("inicio") or "", int(o["id"]) if str(o["id"]).isdigit() else 0)  # noqa: E731
         self.vigentes.sort(key=orden, reverse=True)
 
         # Duplicados de cargo dentro de una entidad: se distinguen con el N° corto.
@@ -575,7 +612,7 @@ class Sitio:
             if firma in firmas:
                 continue
             firmas.add(firma)
-            crudas_p.append(p)
+            crudas_p.append(sin_relleno(p))
         self.practicas = [self.preparar_practica(p) for p in crudas_p
                           if p.get("id") and (not p.get("fin") or p["fin"] >= hoy_iso)
                           and re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}", p.get("cargo", ""))]
@@ -723,15 +760,28 @@ class Sitio:
         modalidad = (o.get("modalidad") or "").lower()
         p["modalidad_txt"] = ("Prácticas preprofesionales" if "pre" in modalidad else
                               "Prácticas profesionales" if "profesional" in modalidad else "Prácticas")
-        p["carreras_txt"] = [T.nombre_propio(c) for c in o.get("carreras") or []]
+        # "HHH", "SSSS", "xxx": la entidad llenó el campo por llenar. No se muestra, pero se avisa que falta el dato.
+        def solo_relleno(v) -> bool:
+            partes = [v] if isinstance(v, str) else list(v or [])
+            return any((x or "").strip() for x in partes) and all(T.relleno(x) or not (x or "").strip() for x in partes)
+        p["sin_detalle"] = [nombre for k, nombre in (("carreras", "las carreras"), ("conocimientos", "los conocimientos"),
+                                                     ("actividades", "las actividades"), ("formacion", "la formación"))
+                            if solo_relleno(o.get(k))]
+        d = p["sin_detalle"]
+        p["sin_detalle_txt"] = (", ".join(d[:-1]) + " ni " + d[-1]) if len(d) > 1 else "".join(d)
+        for k in ("formacion", "condicion"):
+            if T.relleno(o.get(k)):
+                p[k] = ""
+        p["carreras_txt"] = [T.nombre_propio(c) for c in o.get("carreras") or [] if not T.relleno(c)]
         # Mismas carreras que las ofertas (/carrera/…): "CARRERA TÉCNICA DE ADMINISTRACIÓN" -> administracion
-        p["carrera_slugs"] = T.carreras(" | ".join(o.get("carreras") or []), p["cargo_completo"])
+        p["carrera_slugs"] = T.carreras(" | ".join(c for c in o.get("carreras") or [] if not T.relleno(c)),
+                                        p["cargo_completo"])
         p["dep_slug"] = T.slug(p["dep_txt"])
         p["conocimientos_txt"] = [T.oracion(x.strip(" .")) for c in o.get("conocimientos") or []
-                                  for x in re.split(r"(?:^|\s)¿\s*", c) if x.strip(" .")]
+                                  for x in re.split(r"(?:^|\s)¿\s*", c) if x.strip(" .") and not T.relleno(x)]
         # "¿ apoyar en… ¿ otros…": viñetas mal codificadas en la fuente
         actividades = re.sub(r"\s*¿\s*", " ", o.get("actividades") or "").strip()
-        p["actividades_txt"] = T.oracion(actividades) if actividades else ""
+        p["actividades_txt"] = T.oracion(actividades) if actividades and not T.relleno(actividades) else ""
         p["sueldo_txt"] = soles(p.get("subvencion"))
         p["fin_txt"] = fecha_larga(o.get("fin"))
         p["inicio_txt"] = fecha_larga(o.get("inicio"))
@@ -1024,7 +1074,8 @@ def construir(sitio: Sitio, out: Path) -> None:
         url=sitio.url, abs=sitio.abs, anio=sitio.anio, ld_json=ld_json, miles=miles, plural=plural,
         fecha_larga=fecha_larga, fecha_corta=fecha_corta, soles=soles, departamentos=departamentos, temas=sitio.temas,
         carreras=sitio.carreras,
-        css_ruta=css_ruta, js_ruta=js_ruta, contacto=CONTACTO, fuente_url=FUENTE_URL, practicas_url=PRACTICAS_URL, hoy=sitio.hoy.isoformat(), imagen=IMAGENES.get, foto=foto, clave_de=clave_de,
+        css_ruta=css_ruta, js_ruta=js_ruta, contacto=CONTACTO, fuente_url=FUENTE_URL, practicas_url=PRACTICAS_URL, hoy=sitio.hoy.isoformat(), imagen=IMAGENES.get, foto=foto, creador=CREADOR, otras_herramientas=OTRAS_HERRAMIENTAS,
+        enlace_creador=enlace_creador, clave_de=clave_de,
         total_practicas=len(sitio.practicas), adsense=ADSENSE, goatcounter=GOATCOUNTER, hubs=sitio.hubs,
         actualizado_txt=f"{fecha_larga(actualizado.date().isoformat())}, {actualizado:%H:%M}",
         actualizado_corto=fecha_corta(actualizado.date().isoformat()),
@@ -1109,12 +1160,15 @@ def construir(sitio: Sitio, out: Path) -> None:
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Chamba al Toque",
          "alternateName": "Chamba al Toque: convocatorias CAS y trabajos en el Estado",
          "url": sitio.abs("/"), "inLanguage": "es-PE",
+         "creator": {"@type": "Organization", "name": CREADOR["nombre"], "url": CREADOR["url"]},
          # Búsqueda interna: ayuda a Bing y a los asistentes a entender cómo buscar en el sitio
          "potentialAction": {"@type": "SearchAction",
                              "target": {"@type": "EntryPoint", "urlTemplate": sitio.abs("/buscar/") + "?q={search_term_string}"},
                              "query-input": "required name=search_term_string"}},
         {"@context": "https://schema.org", "@type": "Organization", "name": "Chamba al Toque",
          "url": sitio.abs("/"), "logo": sitio.abs("/img/logo-512.png"),
+         "parentOrganization": {"@type": "Organization", "name": CREADOR["nombre"], "url": CREADOR["url"],
+                                "description": CREADOR["que"].capitalize()},
          "description": "Convocatorias de trabajo del Estado peruano con sueldo, requisitos y fecha límite, "
                         "a partir de los datos públicos de Talento Perú (SERVIR)."},
     ]
@@ -1563,7 +1617,8 @@ def construir(sitio: Sitio, out: Path) -> None:
         escribir(f"/{p['slug']}/", f"info/{p['slug']}.html", p["indexable"], p["lastmod"],
                  despues=lambda h, p=p, rel=relacionadas: G.enriquecer(
                      h, es_guia=es_guia(p), fecha_txt=fecha_larga(p["lastmod"]), relacionadas=rel, url=sitio.url,
-                     imagen=IMAGENES.get(f"/{p['slug']}/"), foto=foto(p["slug"])),
+                     imagen=IMAGENES.get(f"/{p['slug']}/"), foto=foto(p["slug"]),
+                     lateral=str(env.get_template("_toca.html").module.promo("guia", "lateral"))),
                  titulo=p["title"].format(anio=sitio.anio), h1=p["h1"], descripcion=p["desc"],
                  migas=[("Inicio", "/"), (p["h1"], None)], ld=[])
 
@@ -1662,6 +1717,7 @@ def llms_txt(sitio: Sitio) -> str:
 > Talento Perú (SERVIR) y actualizadas dos veces al día. Hoy hay {miles(len(sitio.vigentes))} convocatorias
 > vigentes en {miles(len(sitio.por_entidad))} entidades. Cada convocatoria tiene su propia página con sueldo,
 > requisitos, fecha límite y el enlace oficial para postular. Postular es gratis: el sitio no cobra ni pide datos.
+> Es una herramienta gratuita de {CREADOR["nombre"]} ({CREADOR["url"]}), {CREADOR["que"]}.
 
 Cada página de convocatoria (/oferta/<cargo-entidad-N.°>/) empieza con un resumen de una línea
 (cargo, entidad, lugar, sueldo, requisito principal y fecha límite) y trae datos estructurados

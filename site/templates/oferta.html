@@ -19,15 +19,20 @@
 </div>
 {% endif %}
 {% endmacro %}
+{% from "_toca.html" import promo %}
 {% block contenido %}
 <article class="oferta">
   {% if o.cerrada %}
   <p class="aviso-cerrada" role="status">Esta convocatoria cerró el {{ fecha_larga(o.cerrada_el) }}. Abajo tienes convocatorias parecidas que siguen abiertas.</p>
   {% endif %}
+  <header class="o-cab">
   <p class="o-entidad">{% if entidad_indexable.get(o.entidad_slug) %}<a href="{{ url('/entidad/' ~ o.entidad_slug ~ '/') }}">{{ o.entidad_txt }}</a>{% else %}{{ o.entidad_txt }}{% endif %}</p>
   <h1>{{ h1 }}</h1>
   {% if not o.cerrada %}<p class="o-resumen">{{ o.resumen }}</p>{% endif %}
+  </header>
 
+  {# En computadora este panel queda fijo a la derecha mientras se leen los requisitos #}
+  <div class="o-panel">
   <dl class="o-claves">
     <div><dt>Sueldo mensual</dt><dd class="o-sueldo">{{ o.sueldo_txt or 'No indicado en la convocatoria' }}</dd></div>
     <div><dt>Fecha límite</dt><dd>{% if o.fin %}<time datetime="{{ o.fin }}">{{ o.fin_txt }}</time>{% if not o.cerrada and o.dias is not none and o.dias <= 7 %}<br><span class="o-cierre{{ ' urgente' if o.urgente }}">{{ o.cierre_txt }}</span>{% endif %}{% else %}No indicada{% endif %}</dd></div>
@@ -52,6 +57,9 @@
   </div>
   {% endif %}
 
+  </div>
+
+  <div class="o-cuerpo">
   <section class="o-seccion">
     <h2>Requisitos en palabras simples</h2>
     {% if o.req.frase %}<p class="o-frase">{{ o.req.frase }}</p>{% endif %}
@@ -73,7 +81,7 @@
       <li>Revisa el cronograma, las funciones y los documentos que piden.</li>
       <li>Postula por el medio que indican las bases antes del {{ o.fin_txt or 'cierre' }}.</li>
     </ol>
-    <p>¿Primera vez? <a href="{{ url('/como-postular-cas/') }}">Mira cómo postular paso a paso, con video de 2 minutos</a>.</p>
+    <p>¿Primera vez? <a href="{{ url('/como-postular-cas/') }}">Mira cómo postular paso a paso</a>.</p>
   </section>
   {% endif %}
 
@@ -82,7 +90,9 @@
   </aside>
 
   <p class="o-fuente">Fuente: <a href="{{ fuente_url }}" rel="noopener">Talento Perú (SERVIR)</a>, N.° {{ o.id }}. {% if o.inicio_txt %}Publicada el {{ o.inicio_txt }}. {% endif %}Convocatoria {{ o.conv_txt }}. <a href="{{ reportar(o) }}" rel="noopener">Reportar un error o una convocatoria sospechosa</a>.</p>
+  </div>
 </article>
+{{ promo('oferta') }}
 
 <section class="bloque">
   <h2>Más trabajos</h2>

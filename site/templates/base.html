@@ -33,7 +33,9 @@
 <!doctype html>
 <html lang="es-PE">
 <head>
-<script>document.documentElement.classList.add("js")</script>
+{# "js" activa la interfaz con JavaScript; "intro" muestra la pantalla de entrada al abrir el sitio o al recargar
+   (una vez por visita y no en cada clic; se respeta "reducir movimiento"). Ver _interfaz.html e interfaz.js #}
+<script>(function(d){d.classList.add("js");try{var n=performance.getEntriesByType("navigation")[0];if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&(!sessionStorage.getItem("cat-intro")||(n&&n.type==="reload"))){d.classList.add("intro");sessionStorage.setItem("cat-intro","1")}}catch(e){}})(document.documentElement)</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ titulo }}</title>
@@ -42,6 +44,7 @@
 <meta name="robots" content="{{ 'index,follow,max-snippet:-1,max-image-preview:large' if indexable else 'noindex,follow' }}">
 {# 9-nov-2026 fichas, 30-nov todo salvo portada, guías y sueldos: fuera del índice de Google (castigo a toca.pe); Bing/ChatGPT lo siguen viendo. Ver para_google() en build.py #}
 {% if solo_bing %}<meta name="googlebot" content="noindex,follow">{% endif %}
+<meta name="author" content="{{ creador.nombre }}">
 <meta name="theme-color" content="#c8102e">
 <link rel="preload" href="{{ url('/fuentes/plus-jakarta-sans.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="{{ url('/site.webmanifest') }}">
@@ -78,16 +81,18 @@
 {% endif %}
 </head>
 <body>
+<div class="intro-velo" aria-hidden="true"><div class="intro-logo">{{ logo() }}<i></i></div><p class="intro-nombre">Chamba <span>al Toque</span></p><div class="intro-barra"><b></b></div><p class="intro-sub">Convocatorias del Estado, al día</p></div>
 <div class="cargador" aria-hidden="true"><div class="cargador-barra"></div></div>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 {# Cabecera única: igual en todas las páginas (franja superior, marca, menú, buscador y botón destacado). Sin JS. #}
 <div class="cab-top">
   <div class="envoltura cab-top-fila">
     <p><span class="cab-top-larga">Convocatorias del Estado peruano · </span>Actualizado el {{ actualizado_txt }}</p>
-    <p class="cab-top-der">Gratis · Sin registro · Datos de SERVIR</p>
+    <p class="cab-top-der"><span class="cab-top-sellos">Gratis · Sin registro · Datos de SERVIR · </span><a class="cab-top-toca" href="{{ enlace_creador(creador.url, 'franja') }}" rel="noopener">Hecho por <span class="toca-marca">toca<b>.pe</b></span></a></p>
   </div>
 </div>
 <header class="cab">
+  <span class="cab-avance" aria-hidden="true"></span>
   <div class="envoltura cab-fila">
     <a class="marca" href="{{ url('/') }}" aria-label="Chamba al Toque, inicio">{{ logo() }}<b>Chamba <span>al Toque</span></b></a>
     <nav class="cab-nav" aria-label="Principal">
@@ -137,6 +142,7 @@
         <p class="cajon-dato"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gratis, sin registro, datos de SERVIR</p>
         <a class="cajon-cta" href="{{ url('/por-vencer/') }}">Ver las que cierran pronto</a>
       </div>
+      <p class="cajon-toca">Una herramienta gratuita de <a href="{{ enlace_creador(creador.url, 'menu') }}" rel="noopener"><span class="toca-marca">toca<b>.pe</b></span></a></p>
     </div>
   </div>
 </div>
@@ -192,8 +198,18 @@
     {# En móvil las listas empiezan plegadas (sin JS se ven todas abiertas) #}
     <script>if(matchMedia("(max-width:759px)").matches)document.querySelectorAll(".pz-grupo").forEach(function(d){d.open=false})</script>
 
+    {# Quién lo hace (CREADOR y OTRAS_HERRAMIENTAS en build.py) #}
+    <section class="pz-toca" aria-label="Quién hace Chamba al Toque">
+      <p class="pz-toca-txt"><a class="pz-toca-marca" href="{{ enlace_creador(creador.url, 'pie') }}" rel="noopener"><span class="toca-marca">toca<b>.pe</b></span></a>
+        <span>Chamba al Toque es una herramienta gratuita de {{ creador.nombre }}, {{ creador.que }}.</span></p>
+      <ul class="pz-toca-otras" aria-label="Otras herramientas gratis de {{ creador.nombre }}">
+        {% for nombre, enlace, _ in otras_herramientas %}<li><a href="{{ enlace_creador(enlace, 'pie') }}" rel="noopener">{{ nombre }}</a></li>{% endfor %}
+        <li><a class="pz-toca-ir" href="{{ enlace_creador(creador.url, 'pie') }}" rel="noopener">¿Necesitas una web? Conoce {{ creador.nombre }} <span aria-hidden="true">→</span></a></li>
+      </ul>
+    </section>
+
     <div class="pz-legal">
-      <p>© {{ hoy[:4] }} Chamba al Toque. No somos SERVIR ni una entidad del Estado: no cobramos ni pedimos datos personales.</p>
+      <p>© {{ hoy[:4] }} Chamba al Toque, hecho en Perú por <a href="{{ enlace_creador(creador.url, 'legal') }}" rel="noopener">{{ creador.nombre }}</a>. No somos SERVIR ni una entidad del Estado: no cobramos ni pedimos datos personales.</p>
       <nav class="pz-links" aria-label="Información legal">{% for ruta, nombre in LEGALES %}<a href="{{ url(ruta) }}">{{ nombre }}</a>{% endfor %}</nav>
     </div>
   </div>

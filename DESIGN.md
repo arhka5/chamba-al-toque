@@ -126,3 +126,68 @@ mirar las capturas, corregir los 3 peores problemas y repetir (máximo 3 rondas)
 - En celular y tablet (<1080px) la cabecera es una sola fila: logo, lupa (solo <760px) y botón ☰. El menú (`.cajon` en base.html) se abre desde la derecha con buscador, secciones, guías y departamentos plegables y datos del sitio. Esc, tocar el fondo o la X lo cierran; el foco queda dentro mientras está abierto.
 - La cabecera se oculta al bajar y reaparece al subir (solo <1080px).
 - Sin JavaScript se mantiene el menú horizontal anterior (clase `js` en <html>).
+
+## v14: cabecera cápsula
+- La cabecera es una cápsula flotante (bordes redondeados, vidrio esmerilado, sombra) que se queda arriba al bajar.
+- Computadora: menú como grupo segmentado; la página actual es una pastilla blanca con texto rojo. Buscador y "Cursos gratis" en forma de píldora.
+- Celular/tablet: cápsula con lupa y botón de menú rojo que se convierte en X. El menú lateral es un panel flotante redondeado con cabecera roja e íconos por sección (diccionario ICONOS en base.html).
+
+## v15: revisión completa y rendimiento
+- La hoja de estilos y el JS de interfaz ya no van en línea en cada página: build.py los publica como `estilos.<hash>.css` e `interfaz.<hash>.js` (el JS vive en `site/static/interfaz.js`). Cada página pasó de ~23 KB a ~7 KB con gzip (el original pesaba ~9 KB).
+- Arreglado el minificador: ya no borraba el espacio antes de ":" (rompía selectores como `.cab :focus-visible`).
+- Revalidado: mismas páginas que el original (+ /convocatorias/), 0 enlaces rotos, mismos datos estructurados, búsqueda y filtros idénticos, sin errores de JS, sin desborde de 360 a 1440 px, también en subcarpeta de GitHub Pages.
+
+## v16: pie nuevo y configuración propia
+- Pie reestructurado (`<footer class="pz">` en base.html, estilos `.pz-*`): franja con colores de la bandera, llamado rojo "Que no se te pase la fecha", columna de marca con sellos (datos SERVIR, gratis, actualizado), Guías, Explorar, departamentos como fichas y barra legal. En celular las listas son acordeones.
+- Se borraron los estilos del pie anterior (`.pie-*`).
+- AdSense y GoatCounter ya no traen las cuentas del dueño original: se activan solo con las variables `CHAMBA_ADSENSE` y `CHAMBA_GOATCOUNTER` (y `CHAMBA_CONTACTO` para el correo). En GitHub: Settings → Secrets and variables → Actions → Variables.
+
+## v17: guías y páginas informativas modernas
+- Las plantillas de `site/templates/info/` siguen siendo HTML simple (h1, p, h2, listas). Al generar, `site/guias.py` (función `enriquecer`) les da forma de guía sin cambiar el texto ni los enlaces:
+  - encabezado con etiqueta ("Guía para postular" o "Información"), resumen, minutos de lectura, fecha y número de pasos;
+  - índice "En esta guía/página" fijo a la derecha en computadora (resalta la sección que estás leyendo) y plegable en celular;
+  - barra de progreso de lectura arriba;
+  - los h2 "1. …" se vuelven tarjetas de paso numeradas (el número sigue en el h2 para Google);
+  - h2 con "cuidado", "estafa", "cobros"… se vuelven recuadro de alerta; "Antes de postular, pregúntate" se vuelve lista de control;
+  - listas `<li><strong>Título:</strong> texto` se vuelven tarjetas con check;
+  - al final de las guías: "Sigue aprendiendo" (3 guías) y un buscador rojo.
+- Para escribir una guía nueva basta seguir ese patrón en la plantilla; las palabras clave están en `ALERTA` y `CONTROL` de guias.py. Estilos: `.g-*` en estilos.css.
+
+## v18: imágenes y desplazamiento suave
+- Ilustraciones propias en `site/static/img/ilustraciones/` (SVG de 3 a 4 KB, se adaptan solas al modo oscuro). Se generan con `herramientas/generar_ilustraciones.py`.
+- Dónde aparecen: encabezado de cada guía y de Cursos gratis, tarjetas "Guías para postular" de la portada, tarjetas "Sigue aprendiendo", bloque "¿Qué es Chamba al Toque?", página 404 y búsqueda sin resultados.
+- Para cambiar una por una foto: guárdala en `site/static/img/` y cambia la ruta en el diccionario `IMAGENES` de `site/build.py` (recomendado 960×600, proporción 8:5, .webp o .jpg de menos de 120 KB). Borrar la línea quita la imagen sin romper nada.
+- Cursos gratis ahora usa el mismo diseño de guía (encabezado, índice "Temas"); los enlaces `#tema` de la portada siguen funcionando.
+- Rueda del mouse con desplazamiento suave (`interfaz.js`, valor `SUAVIDAD`): solo con mouse en computadora, no en celular ni panel táctil, respeta "reducir movimiento" y no interfiere con el desplegable ni el menú lateral. Los enlaces internos y "volver arriba" también se desplazan suave.
+
+## v19: espacios para tus fotos
+- Las ilustraciones de v18 se mantienen. Además hay espacios vacíos para fotos propias: se activan solos al guardar el archivo en `site/static/img/fotos/` con el nombre del espacio. Sin archivo no se muestra nada.
+- Espacios: `portada-heroe` (fondo del rojo de la portada), `portada-banner`, `departamento-<slug>` (cabecera del departamento y su tarjeta en la portada), cualquier listado por su dirección (`practicas`, `convocatorias-essalud`…), `logo-<página de entidad>` y `<guía>` (foto dentro de la guía). Lista y medidas: `site/static/img/fotos/LEEME.txt`.
+- Ver dónde va cada uno: `CHAMBA_VER_ESPACIOS=1 python site/build.py …` dibuja recuadros rayados con el nombre y la medida.
+- Código: función `foto()` en build.py y macro `espacio()` en `templates/_foto.html`; estilos al final de estilos.css (bloque v19).
+
+## v20: crédito a toca.pe
+- Chamba al Toque se presenta como herramienta gratuita de toca.pe, de forma discreta: franja en el pie (marca toca.pe, otras herramientas y "¿Necesitas una web?"), línea en el menú lateral, "hecho en Perú por toca.pe" en la barra legal, sección "Quién lo hace" en /acerca/, `creator`/`parentOrganization` en los datos estructurados, `meta author` y llms.txt.
+- Todo sale de `CREADOR` y `OTRAS_HERRAMIENTAS` en build.py. Los enlaces llevan `utm_source=chambearhoy` (y `utm_campaign` = pie, menu, legal o acerca) para medir en la analítica de toca.pe cuántos llegan desde aquí.
+
+## v21: toca.pe más visible
+- `templates/_toca.html`, macro `promo(lugar, tipo)`: bloque grande oscuro con naranja de toca.pe en la portada (después de las guías: servicios, otras herramientas, "Cotiza gratis"), franja compacta en cada oferta, práctica y listado, y tarjeta bajo el índice de las guías. En la franja superior: "Hecho por toca.pe".
+- Textos, servicios y enlaces en `CREADOR` de build.py; cada bloque manda su `utm_campaign` (portada, oferta, practica, listado, guia, franja, pie, menu, legal, acerca).
+
+## v22: sin video y pasada general de diseño
+- Se quitó el video de YouTube de "Cómo postular a un CAS" (y su imagen, su mención en las ofertas y en Privacidad).
+- Ofertas: encabezado en tarjeta; en computadora, panel fijo a la derecha con sueldo, fecha, lugar y "Ver convocatoria y postular" mientras se leen los requisitos; requisitos como tarjetas; pasos numerados en rojo.
+- Listados: encabezado en tarjeta con franja, sueldo típico en verde, "Actualizado" con punto vivo, "Cierran esta semana" como filas con hover.
+- Efectos (interfaz.js, todo decorativo y respeta "reducir movimiento"): luz que sigue al mouse en tarjetas, secciones que aparecen al bajar, cifras de "Hoy en el Estado" que cuentan, subrayado animado en enlaces.
+
+## v23: datos de relleno y revisión de fallas
+- Algunas entidades llenan campos en Talento Perú solo por llenar ("HHH", "SSSS", "xxx", "---", "prueba"). `textos.relleno()` los detecta y `_vacio()` los trata como dato no indicado: no se muestran y nunca se leen como "no exige" (una experiencia "SSSS" sale "No indicada; revisa las bases", no "Sin experiencia").
+- Prácticas: se quitan las carreras, conocimientos, actividades y formación de relleno, y la página avisa qué no detalla el aviso para que la persona revise la convocatoria completa.
+- Datos cortos de relleno (convocatoria, departamento, provincia, modo, condición, régimen) se limpian al leer los datos (`sin_relleno()` en build.py): ya no se crean páginas como /departamento/hhh/.
+- Probado con ~600 registros con campos vacíos, nulos o de relleno: el sitio se genera sin errores y sin texto basura. El orden de ofertas ya no falla si un N.° no es numérico.
+
+## v24: cabecera de ancho completo, scroll progresivo y pantalla de entrada
+- La página ya no "baja un poco" al recargar. Causas: la animación de entrada de `main` usaba `translateY(6px)` (el navegador restauraba la posición 6 px más abajo) y `scroll-behavior:smooth` animaba la restauración. Ahora la entrada es solo de opacidad y el desplazamiento suave de anclas se activa después de cargar (`html.suave`). La cabecera tiene alto fijo para que nada salte al bajar.
+- Cabecera de ancho completo (se dejó la cápsula de v14): barra blanca translúcida con desenfoque, contenido alineado con la página, menú con subrayado rojo animado en la sección actual y fondo suave al pasar el mouse, sombra al bajar y una barra roja de avance de lectura en el borde inferior (`.cab-avance`, `--avance`).
+- Rueda del mouse: desplazamiento progresivo con inercia (`SUAVIDAD` en interfaz.js; más bajo = más largo), igual de suave a 60/120/144 Hz. Se corta si la persona usa el teclado, la barra o un enlace.
+- Pantalla de entrada (`.intro-velo` en base.html): logo con anillo girando, barra de carga y lema. Sale al abrir el sitio y al recargar, no en cada clic (ahí sigue el cargador de v12); dura ~1 s, nunca más de 3 s aunque falle el JS, y no aparece con "reducir movimiento".

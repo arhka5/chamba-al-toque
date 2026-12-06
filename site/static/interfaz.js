@@ -264,7 +264,7 @@
   }
   if (reducir || !("IntersectionObserver" in window)) return;
   // Aparecer al bajar, con un pequeño escalonado entre tarjetas vecinas
-  var sel = ".bloque>.sec-cab,.rejilla>.tarjeta,.ex-card,.guias>li,.deps>li,.entidades>li,.ventajas>li,.toca-promo,.pz-cta,.l-cierran,.o-seccion,.bloque-acerca";
+  var sel = ".bloque>.sec-cab,.rejilla>.tarjeta,.ex-card,.guias>li,.deps>li,.entidades>li,.ventajas>li,.toca-promo,.pz-cta,.l-cierran,.o-seccion,.bloque-acerca,.cu-curso,.cu-siaf";
   var obs = new IntersectionObserver(function (es) {
     es.forEach(function (e) {
       if (!e.isIntersecting) return;
@@ -293,4 +293,27 @@
     }
     requestAnimationFrame(paso);
   });
+})();
+
+// v25: cursos gratis. Marca el tema que se está viendo en la lista de temas (y en celular la desliza
+// para que se vea). Decorativo: sin JS la lista sigue llevando a cada tema.
+(function () {
+  var enlaces = document.querySelectorAll(".cu-temas a");
+  if (!enlaces.length || !("IntersectionObserver" in window)) return;
+  var lista = document.querySelector(".cu-temas ul"), actual = null;
+  var obs = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      enlaces.forEach(function (a) {
+        var si = a.getAttribute("href") === "#" + e.target.id;
+        a.classList.toggle("activo", si);
+        if (si && a !== actual) {
+          actual = a;
+          if (lista && lista.scrollWidth > lista.clientWidth + 1)
+            lista.scrollTo({ left: a.offsetLeft - lista.offsetLeft - 16, behavior: "smooth" });
+        }
+      });
+    });
+  }, { rootMargin: "-25% 0px -65% 0px" });
+  document.querySelectorAll(".cu-tema,.cu-siaf").forEach(function (s) { obs.observe(s); });
 })();

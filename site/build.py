@@ -1623,16 +1623,32 @@ def construir(sitio: Sitio, out: Path) -> None:
                  migas=[("Inicio", "/"), (p["h1"], None)], ld=[])
 
     # Cursos gratuitos con certificado, por tema, con cuántas ofertas vigentes lo piden
+    cursos_lista = [(t, c) for t in temas_cursos for c in t["lista"]]
+    proveedores = Counter(re.sub(r"\s*(y Promoción del Empleo|\(Capac[ií]ta-T\))", "", c["certifica"]).strip()
+                          for _, c in cursos_lista if c.get("certifica"))
+    if any(t.get("enap") for t in temas_cursos):
+        proveedores["ENAP (SERVIR)"] += 1
+    cursos_ld = {"@context": "https://schema.org", "@type": "ItemList",
+                 "name": "Cursos gratis con certificado para postular al Estado",
+                 "itemListElement": [
+                     {"@type": "ListItem", "position": i + 1,
+                      "item": {"@type": "Course", "name": c["titulo"], "url": c["url"],
+                               "description": f"Curso gratuito y virtual de {t['nombre'].lower()}"
+                                              + (f", {c['horas']} horas" if c.get("horas") else "")
+                                              + f", con certificado de {c['certifica']}.",
+                               "isAccessibleForFree": True, "inLanguage": "es",
+                               "provider": {"@type": "Organization", "name": c["certifica"]}}}
+                     for i, (t, c) in enumerate(cursos_lista)]}
     escribir("/cursos-gratis/", "cursos.html", True, sitio.catalogo_actualizado,
-             despues=lambda h: G.enriquecer(h, es_guia=False, fecha_txt=fecha_larga(sitio.catalogo_actualizado),
-                                            relacionadas=[], url=sitio.url, imagen=IMAGENES.get("/cursos-gratis/"),
-                                            ceja="Cursos gratis", nombre_indice="Temas"),
              titulo=f"Cursos gratis con certificado para postular al Estado ({sitio.anio})",
              h1="Cursos gratis con certificado para postular al Estado",
              descripcion="Cursos virtuales gratuitos y con certificado (Ministerio de Trabajo y SERVIR) para cumplir "
                          "lo que piden las convocatorias: Excel, Word, gestión pública, inglés y más.",
              temas_cursos=temas_cursos, pedidos=pedidos, enap_catalogo=C.ENAP_CATALOGO,
-             migas=[("Inicio", "/"), ("Cursos gratis", None)], ld=[])
+             cursos_total=len(cursos_lista), proveedores=proveedores.most_common(),
+             mas_pedido=max([pedidos[t["slug"]] for t in temas_cursos] or [0]),
+             fecha_catalogo=fecha_larga(sitio.catalogo_actualizado) if sitio.catalogo_actualizado else "",
+             migas=[("Inicio", "/"), ("Cursos gratis", None)], ld=[sitio.breadcrumbs([("Inicio", "/"), ("Cursos gratis", None)]), cursos_ld])
 
     # 404 (GitHub Pages la sirve desde la raíz del proyecto)
     html = env.get_template("404.html").render(path="/404.html", canonical=sitio.abs("/404.html"), indexable=False, es_404=True,

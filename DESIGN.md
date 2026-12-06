@@ -191,3 +191,9 @@ mirar las capturas, corregir los 3 peores problemas y repetir (máximo 3 rondas)
 - Cabecera de ancho completo (se dejó la cápsula de v14): barra blanca translúcida con desenfoque, contenido alineado con la página, menú con subrayado rojo animado en la sección actual y fondo suave al pasar el mouse, sombra al bajar y una barra roja de avance de lectura en el borde inferior (`.cab-avance`, `--avance`).
 - Rueda del mouse: desplazamiento progresivo con inercia (`SUAVIDAD` en interfaz.js; más bajo = más largo), igual de suave a 60/120/144 Hz. Se corta si la persona usa el teclado, la barra o un enlace.
 - Pantalla de entrada (`.intro-velo` en base.html): logo con anillo girando, barra de carga y lema. Sale al abrir el sitio y al recargar, no en cada clic (ahí sigue el cargador de v12); dura ~1 s, nunca más de 3 s aunque falle el JS, y no aparece con "reducir movimiento".
+
+## v25: cursos gratis con diseño de catálogo
+- /cursos-gratis/ deja de ser una guía de texto (ya no pasa por guias.py) y usa su propia plantilla (`templates/cursos.html`, clases `.cu-*`): cabecera con cifras (cursos, temas, S/ 0, 100% en línea), certificado dibujado y quién certifica; aviso de horas mínimas; temas con ícono y cuántas convocatorias los piden (fijos a la izquierda en computadora, deslizables en celular, se marca el tema que se está viendo); cada curso es una tarjeta clicable con entidad, horas, "Con certificado" e inscripción; SIAF/SIGA como aviso oscuro.
+- Se mantienen los textos, los enlaces y las anclas de cada tema (#excel, #word…) que usan la portada y las ofertas.
+- SEO: JSON-LD `ItemList` de `Course` (gratis, en español, con quién certifica) y migas.
+- Íconos por tema en `ICONO_TEMA` al inicio de cursos.html; un tema nuevo sin ícono usa el de libro.

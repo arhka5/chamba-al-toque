@@ -1,7 +1,7 @@
-SUBIR A GITHUB (v24: navbar de ancho completo, scroll progresivo, pantalla de entrada, sin saltos al recargar + todo lo de v22 y v23)
+SUBIR A GITHUB (v25: cursos gratis rediseñado + todo lo de v22, v23 y v24)
 =============================================================
-Si ya subiste la v23, basta con 4 archivos: site/templates/base.html, site/static/estilos.css,
-site/static/interfaz.js y DESIGN.md. Si no, sube todo:
+Si ya subiste la v24, basta con 5 archivos: site/templates/cursos.html, site/build.py,
+site/static/estilos.css, site/static/interfaz.js y DESIGN.md. Si no, sube todo:
 
 Sube estos archivos reemplazando los que hay, cada uno en su carpeta:
 
@@ -15,6 +15,7 @@ Sube estos archivos reemplazando los que hay, cada uno en su carpeta:
   site/templates/base.html
   site/templates/_interfaz.html
   site/templates/buscar.html
+  site/templates/cursos.html         (v25)
   site/templates/listado.html
   site/templates/portada.html
   site/templates/_foto.html          (nuevo)

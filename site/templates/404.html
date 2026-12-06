@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block contenido %}
+{% if imagen('sin-resultados') %}<img class="ilus-vacio" src="{{ url(imagen('sin-resultados')) }}" alt="" width="480" height="300">{% endif %}
 <h1>{{ h1 }}</h1>
 <p id="sugerencia" class="aviso-cerrada" role="status" hidden></p>
 <p>Las convocatorias se retiran del sitio unos días después de cerrar. Busca otras parecidas por departamento o por tema:</p>

@@ -1668,10 +1668,17 @@ def construir(sitio: Sitio, out: Path) -> None:
     escribir_sitemaps(sitio, out)
 
 
+# 30-dic-2026: listados que se reabren a Google, de a pocos (máximo 2 o 3 a la vez). Son los que tienen
+# presentación escrita a mano. Ruta exacta: su paginación (/pagina/N/) y las fichas siguen con noindex.
+ABIERTAS_A_GOOGLE = frozenset({"/convocatorias-minedu/", "/convocatorias-poder-judicial/"})
+
+
 def para_google(path: str, plantilla: str) -> bool:
     """30-nov-2026: tras el castigo de Google a toca.pe (9-nov), Google solo indexa la portada, las guías
-    (info/) y la página de sueldos. El resto lleva googlebot noindex: Bing y ChatGPT lo siguen viendo."""
-    return path == "/" or plantilla.startswith("info/") or plantilla == "sueldos.html"
+    (info/), la página de sueldos y ABIERTAS_A_GOOGLE. El resto lleva googlebot noindex: Bing y ChatGPT lo
+    siguen viendo."""
+    return (path == "/" or plantilla.startswith("info/") or plantilla == "sueldos.html"
+            or path in ABIERTAS_A_GOOGLE)
 
 
 def escribir_sitemaps(sitio: Sitio, out: Path) -> None:
